@@ -50,13 +50,24 @@ directly and must provide the inputs in the preprocessor format.
 
 For example, a validated age of 90 becomes `AGE23X = 85`.
 
+### Sex
+
+`sex` is required. The UI handler supplies the same category values that API
+clients send. Input validation accepts only the values in the API and UI
+handler column below. The prediction service maps them to `SEX`. The pipeline
+accepts either the string label or the numeric code.
+
+| Web form label | API and UI handler (`sex`) | Pipeline (`SEX`) |
+| --- | --- | --- |
+| Male | `male` | `"Male"` or `1` |
+| Female | `female` | `"Female"` or `0` |
+
 ### Health insurance
 
 `insurance_status` is required. The UI handler supplies the same category
 values that API clients send. Input validation accepts only the values in
 the API and UI handler column below. The prediction service maps them to
-`INSCOV23`. The pipeline accepts either the string label or the numeric code
-shown for each category.
+`INSCOV23`. The pipeline accepts either the string label or the numeric code.
 
 | Web form label | API and UI handler (`insurance_status`) | Pipeline (`INSCOV23`) |
 | --- | --- | --- |
