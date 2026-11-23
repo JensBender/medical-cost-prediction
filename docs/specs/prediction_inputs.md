@@ -50,6 +50,19 @@ directly and must provide the inputs in the preprocessor format.
 
 For example, a validated age of 90 becomes `AGE23X = 85`.
 
+### Health insurance
+
+`insurance_status` is required. The UI handler supplies the same category
+values that API clients send. Input validation accepts only the values in
+the middle column below. The prediction service maps them to the pipeline
+labels in the `INSCOV23` column.
+
+| Web form label | API and UI handler value (`insurance_status`) | Pipeline input label (`INSCOV23`) |
+| --- | --- | --- |
+| Private insurance (with or without public coverage) | `any_private` | `Any Private` |
+| Public insurance only | `public_only` | `Public Only` |
+| No health insurance | `uninsured` | `Uninsured` |
+
 <details>
 <summary>Other inputs — draft notes</summary>
 
