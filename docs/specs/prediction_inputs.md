@@ -75,6 +75,29 @@ the API and UI handler column below. The prediction service maps them to
 | Public insurance only | `public_only` | `"Public Only"` or `2` |
 | No health insurance | `uninsured` | `"Uninsured"` or `3` |
 
+### Education
+
+`education` is required and refers to the highest completed qualification.
+The UI handler supplies the same category values that API clients send.
+Input validation accepts only the values in the API and UI handler column
+below. The prediction service maps them to `HIDEG`. The pipeline accepts
+either the string label or the numeric code.
+
+| Web form label | API and UI handler (`education`) | Pipeline (`HIDEG`) |
+| --- | --- | --- |
+| No Degree | `no_degree` | `"No Degree"` or `1` |
+| GED | `ged` | `"GED"` or `2` |
+| High School Diploma | `high_school_diploma` | `"HS Diploma"` or `3` |
+| Associate's Degree | `associate_degree` | `"Other"` or `7` |
+| Bachelor's Degree | `bachelors_degree` | `"Bachelor's"` or `4` |
+| Master's Degree | `masters_degree` | `"Master's"` or `5` |
+| Doctorate or Professional (MD, JD, etc.) | `doctorate` | `"Doctorate"` or `6` |
+| Other | `other` | `"Other"` or `7` |
+
+The web form lists associate's degrees explicitly so users do not have to
+infer that they belong under `Other`. Both map to the pipeline's `Other`
+category.
+
 <details>
 <summary>Other inputs — draft notes</summary>
 
