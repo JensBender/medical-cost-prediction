@@ -17,7 +17,7 @@ from pydantic_core import PydanticKnownError
 HealthRating = Literal["excellent", "very_good", "good", "fair", "poor"]
 
 
-class PredictionRequest(BaseModel):
+class PredictionInput(BaseModel):
     # strict=True rejects strings such as "42" or "false" for integer or boolean fields.
     # extra="forbid" raises an error for any unknown field, such as "diabtes".
     model_config = ConfigDict(strict=True, extra="forbid")
@@ -147,5 +147,5 @@ class PredictionRequest(BaseModel):
 
     @property
     def age(self) -> int:
-        """Expose _age as read-only request.age without storing a second copy."""
+        """Expose _age as read-only prediction_input.age without storing a second copy."""
         return self._age

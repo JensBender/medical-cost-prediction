@@ -431,7 +431,7 @@ values defined by the request schema. The API accepts
 and family size and JSON `true` or `false` for yes/no answers. It rejects
 unknown fields and wrong types.
 
-`PredictionRequest` in [app/schemas.py](../../app/schemas.py) defines the
+`PredictionInput` in [app/schemas.py](../../app/schemas.py) defines the
 prediction input fields and validation rules used by both the API and UI.
 
 *   **Example Output:**

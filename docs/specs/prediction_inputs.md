@@ -26,7 +26,7 @@ flowchart LR
 
 The planned UI handler converts form answers to Python values. API clients
 supply JSON. Both entry points validate inputs against the Pydantic schema
-[`PredictionRequest`](../../app/schemas.py) and call the prediction service.
+[`PredictionInput`](../../app/schemas.py) and call the prediction service.
 The prediction service maps validated inputs to preprocessor columns and
 calls [`CostPredictor`](../../src/prediction.py), the Python class that runs
 core model inference: preprocessing, model prediction, and quantile

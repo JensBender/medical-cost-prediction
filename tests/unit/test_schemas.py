@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from app.schemas import PredictionRequest
+from app.schemas import PredictionInput
 
 pytestmark = pytest.mark.unit
 
@@ -38,7 +38,7 @@ def valid_prediction_input(current_year):
         pytest.param(1901, 125, id="maximum_age"),
     ],
 )
-def test_prediction_request_derives_age_from_birth_year(
+def test_prediction_input_derives_age_from_birth_year(
     valid_prediction_input, birth_year, expected_age,
 ):
     # Someone born in 2008 gets age 18, even if their birthday is after
@@ -46,10 +46,10 @@ def test_prediction_request_derives_age_from_birth_year(
     prediction_input = valid_prediction_input.copy()
     prediction_input["birth_year"] = birth_year
 
-    request = PredictionRequest.model_validate(prediction_input)
+    validated_input = PredictionInput.model_validate(prediction_input)
 
-    assert request.birth_year == birth_year
-    assert request.age == expected_age
+    assert validated_input.birth_year == birth_year
+    assert validated_input.age == expected_age
 
 
 @pytest.mark.parametrize(
@@ -59,14 +59,14 @@ def test_prediction_request_derives_age_from_birth_year(
         pytest.param(1900, "greater_than_equal", {"ge": 1901}, id="above_maximum_age"),
     ],
 )
-def test_prediction_request_raises_birth_year_errors_with_range_details(
+def test_prediction_input_raises_birth_year_errors_with_range_details(
     valid_prediction_input, birth_year, expected_error_type, expected_error_context,
 ):
     prediction_input = valid_prediction_input.copy()
     prediction_input["birth_year"] = birth_year
 
     with pytest.raises(ValidationError) as validation_error_info:
-        PredictionRequest.model_validate(prediction_input)
+        PredictionInput.model_validate(prediction_input)
 
     validation_errors = validation_error_info.value.errors()
     assert len(validation_errors) == 1
@@ -76,17 +76,17 @@ def test_prediction_request_raises_birth_year_errors_with_range_details(
     assert birth_year_error["ctx"] == expected_error_context
 
 
-def test_prediction_request_raises_birth_year_and_family_size_range_errors(
+def test_prediction_input_raises_birth_year_and_family_size_range_errors(
     valid_prediction_input,
 ):
     # Check that our custom birth-year validation error is collected alongside
-    # a built-in range error from another field, using family size as an example.
+    # a built-in range error from another input, using family size as an example.
     prediction_input = valid_prediction_input.copy()
     prediction_input["birth_year"] = 2009
     prediction_input["family_size"] = 0
 
     with pytest.raises(ValidationError) as validation_error_info:
-        PredictionRequest.model_validate(prediction_input)
+        PredictionInput.model_validate(prediction_input)
 
     errors = validation_error_info.value.errors()
     assert len(errors) == 2
@@ -96,7 +96,7 @@ def test_prediction_request_raises_birth_year_and_family_size_range_errors(
     }
 
 
-@pytest.mark.parametrize("field", ["birth_year", "family_size"])
+@pytest.mark.parametrize("field_name", ["birth_year", "family_size"])
 @pytest.mark.parametrize(
     "value",
     [
@@ -107,36 +107,36 @@ def test_prediction_request_raises_birth_year_and_family_size_range_errors(
         pytest.param(None, id="none"),
     ],
 )
-def test_prediction_request_requires_integer_types_for_integer_fields(
-    valid_prediction_input, field, value,
+def test_prediction_input_requires_integer_types_for_integer_fields(
+    valid_prediction_input, field_name, value,
 ):
     prediction_input = valid_prediction_input.copy()
-    prediction_input[field] = value
+    prediction_input[field_name] = value
 
     with pytest.raises(ValidationError) as exc_info:
-        PredictionRequest.model_validate(prediction_input)
+        PredictionInput.model_validate(prediction_input)
 
     errors = exc_info.value.errors()
     assert len(errors) == 1
-    assert errors[0]["loc"] == (field,)
+    assert errors[0]["loc"] == (field_name,)
     assert errors[0]["type"] == "int_type"
 
 
-def test_prediction_request_rejects_age_as_input(valid_prediction_input):
+def test_prediction_input_rejects_age_as_input(valid_prediction_input):
     prediction_input = valid_prediction_input.copy()
     prediction_input["age"] = 42
 
     with pytest.raises(ValidationError) as validation_error_info:
-        PredictionRequest.model_validate(prediction_input)
+        PredictionInput.model_validate(prediction_input)
 
     errors = validation_error_info.value.errors()
     assert len(errors) == 1
     assert errors[0]["loc"] == ("age",)
-    # extra="forbid" in the model config rejects fields not declared as inputs.
+    # extra="forbid" in the model config rejects undeclared inputs.
     assert errors[0]["type"] == "extra_forbidden"
 
 
-def test_prediction_request_rejects_misspelled_required_field(current_year):
+def test_prediction_input_rejects_misspelled_required_field(current_year):
     prediction_input = {
         "birth_yaer": 1984,
         "sex": "female",
@@ -146,7 +146,7 @@ def test_prediction_request_rejects_misspelled_required_field(current_year):
     }
 
     with pytest.raises(ValidationError) as validation_error_info:
-        PredictionRequest.model_validate(prediction_input)
+        PredictionInput.model_validate(prediction_input)
 
     errors = validation_error_info.value.errors()
     assert len(errors) == 2
@@ -157,7 +157,7 @@ def test_prediction_request_rejects_misspelled_required_field(current_year):
 
 
 @pytest.mark.parametrize(
-    "field, value",
+    "field_name, value",
     [
         pytest.param("sex", "female", id="sex_female"),
         pytest.param("sex", "male", id="sex_male"),
@@ -174,19 +174,19 @@ def test_prediction_request_rejects_misspelled_required_field(current_year):
         pytest.param("education", "other", id="education_other"),
     ],
 )
-def test_prediction_request_accepts_supported_required_categories(
-    valid_prediction_input, field, value,
+def test_prediction_input_accepts_supported_category_values(
+    valid_prediction_input, field_name, value,
 ):
     prediction_input = valid_prediction_input.copy()
-    prediction_input[field] = value
+    prediction_input[field_name] = value
 
-    request = PredictionRequest.model_validate(prediction_input)
+    validated_input = PredictionInput.model_validate(prediction_input)
 
-    assert getattr(request, field) == value
+    assert getattr(validated_input, field_name) == value
 
 
 @pytest.mark.parametrize(
-    "field, value",
+    "field_name, value",
     [
         pytest.param("sex", None, id="sex_none"),
         pytest.param("sex", "", id="sex_empty_string"),
@@ -205,32 +205,32 @@ def test_prediction_request_accepts_supported_required_categories(
         pytest.param("education", 4, id="education_rejected_pipeline_code"),
     ],
 )
-def test_prediction_request_rejects_invalid_required_categories(
-    valid_prediction_input, field, value,
+def test_prediction_input_rejects_invalid_category_values(
+    valid_prediction_input, field_name, value,
 ):
     prediction_input = valid_prediction_input.copy()
-    prediction_input[field] = value
+    prediction_input[field_name] = value
 
     with pytest.raises(ValidationError) as validation_error_info:
-        PredictionRequest.model_validate(prediction_input)
+        PredictionInput.model_validate(prediction_input)
 
     errors = validation_error_info.value.errors()
     assert len(errors) == 1
-    assert errors[0]["loc"] == (field,)
+    assert errors[0]["loc"] == (field_name,)
     assert errors[0]["type"] == "literal_error"
 
 
-@pytest.mark.parametrize("field", ["sex", "insurance_status", "education"])
-def test_prediction_request_rejects_missing_required_categorical_fields(
-    valid_prediction_input, field,
+@pytest.mark.parametrize("field_name", ["sex", "insurance_status", "education"])
+def test_prediction_input_rejects_missing_required_categorical_fields(
+    valid_prediction_input, field_name,
 ):
     prediction_input = valid_prediction_input.copy()
-    del prediction_input[field]
+    del prediction_input[field_name]
 
     with pytest.raises(ValidationError) as validation_error_info:
-        PredictionRequest.model_validate(prediction_input)
+        PredictionInput.model_validate(prediction_input)
 
     errors = validation_error_info.value.errors()
     assert len(errors) == 1
-    assert errors[0]["loc"] == (field,)
+    assert errors[0]["loc"] == (field_name,)
     assert errors[0]["type"] == "missing"
