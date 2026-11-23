@@ -104,6 +104,7 @@ def test_prediction_request_raises_birth_year_and_family_size_range_errors(
         pytest.param(42.0, id="integer_as_float"),
         pytest.param("42", id="numeric_string"),
         pytest.param(True, id="boolean"),
+        pytest.param(None, id="null"),
     ],
 )
 def test_prediction_request_requires_integer_types_for_integer_fields(
