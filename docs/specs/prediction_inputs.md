@@ -52,10 +52,9 @@ For example, a validated age of 90 becomes `AGE23X = 85`.
 
 ### Sex
 
-`sex` is required. The UI handler supplies the same category values that API
-clients send. Input validation accepts only the values in the API and UI
-handler column below. The prediction service maps them to `SEX`. The pipeline
-accepts either the string label or the numeric code.
+`sex` is required. The API and UI handler must supply one of the values
+listed below. The prediction service maps these values to `SEX`. The
+pipeline accepts either the string label or the numeric code.
 
 | Web form label | API and UI handler (`sex`) | Pipeline (`SEX`) |
 | --- | --- | --- |
@@ -64,9 +63,8 @@ accepts either the string label or the numeric code.
 
 ### Health insurance
 
-`insurance_status` is required. The UI handler supplies the same category
-values that API clients send. Input validation accepts only the values in
-the API and UI handler column below. The prediction service maps them to
+`insurance_status` is required. The API and UI handler must supply one of
+the values listed below. The prediction service maps these values to
 `INSCOV23`. The pipeline accepts either the string label or the numeric code.
 
 | Web form label | API and UI handler (`insurance_status`) | Pipeline (`INSCOV23`) |
@@ -78,9 +76,8 @@ the API and UI handler column below. The prediction service maps them to
 ### Education
 
 `education` is required and refers to the highest completed qualification.
-The UI handler supplies the same category values that API clients send.
-Input validation accepts only the values in the API and UI handler column
-below. The prediction service maps them to `HIDEG`. The pipeline accepts
+The API and UI handler must supply one of the values listed below. The
+prediction service maps these values to `HIDEG`. The pipeline accepts
 either the string label or the numeric code.
 
 | Web form label | API and UI handler (`education`) | Pipeline (`HIDEG`) |
