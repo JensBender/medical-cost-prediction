@@ -104,7 +104,7 @@ def test_prediction_request_raises_birth_year_and_family_size_range_errors(
         pytest.param(42.0, id="integer_as_float"),
         pytest.param("42", id="numeric_string"),
         pytest.param(True, id="boolean"),
-        pytest.param(None, id="null"),
+        pytest.param(None, id="none"),
     ],
 )
 def test_prediction_request_requires_integer_types_for_integer_fields(
@@ -154,3 +154,83 @@ def test_prediction_request_rejects_misspelled_required_field(current_year):
         (("birth_yaer",), "extra_forbidden"),
         (("birth_year",), "missing"),
     }
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        pytest.param("sex", "female", id="sex_female"),
+        pytest.param("sex", "male", id="sex_male"),
+        pytest.param("insurance_status", "any_private", id="insurance_any_private"),
+        pytest.param("insurance_status", "public_only", id="insurance_public_only"),
+        pytest.param("insurance_status", "uninsured", id="insurance_uninsured"),
+        pytest.param("education", "no_degree", id="education_no_degree"),
+        pytest.param("education", "ged", id="education_ged"),
+        pytest.param("education", "high_school_diploma", id="education_high_school_diploma"),
+        pytest.param("education", "associate_degree", id="education_associate_degree"),
+        pytest.param("education", "bachelors_degree", id="education_bachelors_degree"),
+        pytest.param("education", "masters_degree", id="education_masters_degree"),
+        pytest.param("education", "doctorate", id="education_doctorate"),
+        pytest.param("education", "other", id="education_other"),
+    ],
+)
+def test_prediction_request_accepts_supported_required_categories(
+    valid_prediction_input, field, value,
+):
+    prediction_input = valid_prediction_input.copy()
+    prediction_input[field] = value
+
+    request = PredictionRequest.model_validate(prediction_input)
+
+    assert getattr(request, field) == value
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        pytest.param("sex", None, id="sex_none"),
+        pytest.param("sex", "", id="sex_empty_string"),
+        pytest.param("sex", "unknown_category", id="sex_unknown_category"),
+        pytest.param("sex", "Female", id="sex_wrong_case"),
+        pytest.param("sex", 0, id="sex_rejected_pipeline_code"),
+        pytest.param("insurance_status", None, id="insurance_none"),
+        pytest.param("insurance_status", "", id="insurance_empty_string"),
+        pytest.param("insurance_status", "unknown_category", id="insurance_unknown_category"),
+        pytest.param("insurance_status", "Any Private", id="insurance_rejected_pipeline_label"),
+        pytest.param("insurance_status", 1, id="insurance_rejected_pipeline_code"),
+        pytest.param("education", None, id="education_none"),
+        pytest.param("education", "", id="education_empty_string"),
+        pytest.param("education", "unknown_category", id="education_unknown_category"),
+        pytest.param("education", "Bachelor's", id="education_rejected_pipeline_label"),
+        pytest.param("education", 4, id="education_rejected_pipeline_code"),
+    ],
+)
+def test_prediction_request_rejects_invalid_required_categories(
+    valid_prediction_input, field, value,
+):
+    prediction_input = valid_prediction_input.copy()
+    prediction_input[field] = value
+
+    with pytest.raises(ValidationError) as validation_error_info:
+        PredictionRequest.model_validate(prediction_input)
+
+    errors = validation_error_info.value.errors()
+    assert len(errors) == 1
+    assert errors[0]["loc"] == (field,)
+    assert errors[0]["type"] == "literal_error"
+
+
+@pytest.mark.parametrize("field", ["sex", "insurance_status", "education"])
+def test_prediction_request_rejects_missing_required_categorical_fields(
+    valid_prediction_input, field,
+):
+    prediction_input = valid_prediction_input.copy()
+    del prediction_input[field]
+
+    with pytest.raises(ValidationError) as validation_error_info:
+        PredictionRequest.model_validate(prediction_input)
+
+    errors = validation_error_info.value.errors()
+    assert len(errors) == 1
+    assert errors[0]["loc"] == (field,)
+    assert errors[0]["type"] == "missing"
