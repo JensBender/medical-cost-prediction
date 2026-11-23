@@ -54,14 +54,15 @@ For example, a validated age of 90 becomes `AGE23X = 85`.
 
 `insurance_status` is required. The UI handler supplies the same category
 values that API clients send. Input validation accepts only the values in
-the middle column below. The prediction service maps them to the pipeline
-labels in the `INSCOV23` column.
+the API and UI handler column below. The prediction service maps them to
+`INSCOV23`. The pipeline accepts either the string label or the numeric code
+shown for each category.
 
-| Web form label | API and UI handler value (`insurance_status`) | Pipeline input label (`INSCOV23`) |
+| Web form label | API and UI handler (`insurance_status`) | Pipeline (`INSCOV23`) |
 | --- | --- | --- |
-| Private insurance (with or without public coverage) | `any_private` | `Any Private` |
-| Public insurance only | `public_only` | `Public Only` |
-| No health insurance | `uninsured` | `Uninsured` |
+| Private insurance (with or without public coverage) | `any_private` | `"Any Private"` or `1` |
+| Public insurance only | `public_only` | `"Public Only"` or `2` |
+| No health insurance | `uninsured` | `"Uninsured"` or `3` |
 
 <details>
 <summary>Other inputs — draft notes</summary>
