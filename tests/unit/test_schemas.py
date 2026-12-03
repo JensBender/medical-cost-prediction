@@ -220,24 +220,11 @@ def test_prediction_input_rejects_invalid_category_values(
     assert errors[0]["type"] == "literal_error"
 
 
-@pytest.mark.parametrize("field_name", ["sex", "insurance_status", "education"])
-def test_prediction_input_rejects_missing_required_categorical_fields(
-    valid_prediction_input, field_name,
-):
-    prediction_input = valid_prediction_input.copy()
-    del prediction_input[field_name]
-
-    with pytest.raises(ValidationError) as validation_error_info:
-        PredictionInput.model_validate(prediction_input)
-
-    errors = validation_error_info.value.errors()
-    assert len(errors) == 1
-    assert errors[0]["loc"] == (field_name,)
-    assert errors[0]["type"] == "missing"
-
-
-@pytest.mark.parametrize("field_name", ["birth_year", "family_size"])
-def test_prediction_input_rejects_missing_required_integer_fields(
+@pytest.mark.parametrize(
+    "field_name",
+    ["birth_year", "sex", "insurance_status", "family_size", "education"],
+)
+def test_prediction_input_rejects_missing_required_fields(
     valid_prediction_input, field_name,
 ):
     prediction_input = valid_prediction_input.copy()
