@@ -6,7 +6,7 @@ latest months, unordered observations, duplicate months, invalid CPI values, and
 unsafe writes.
 
 Run from the project root:
-    .venv-test/Scripts/python -m pytest tests/unit/test_update_medical_inflation.py
+    ./.venv-test/Scripts/python -m pytest tests/unit/test_update_medical_inflation.py
 """
 
 import json

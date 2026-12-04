@@ -57,10 +57,10 @@ For the detailed evaluation rationale and selection criteria, see the
 "SHAP Benchmarking" section in notebooks/2_modeling.py.
 
 Usage:
-    .venv-train/Scripts/python scripts/benchmark_shap.py smoke
-    .venv-train/Scripts/python scripts/benchmark_shap.py stage1
-    .venv-train/Scripts/python scripts/benchmark_shap.py stage2
-    .venv-train/Scripts/python scripts/benchmark_shap.py test
+    ./.venv-train/Scripts/python scripts/benchmark_shap.py smoke
+    ./.venv-train/Scripts/python scripts/benchmark_shap.py stage1
+    ./.venv-train/Scripts/python scripts/benchmark_shap.py stage2
+    ./.venv-train/Scripts/python scripts/benchmark_shap.py test
 """
 
 from argparse import ArgumentParser

@@ -1,5 +1,5 @@
-# Run from the project root: .\.venv-app\Scripts\python.exe -m app.ui
-# For reload mode, run .\.venv-app\Scripts\gradio.exe app/ui.py --demo-name app
+# Run from the project root: ./.venv-app/Scripts/python -m app.ui
+# For reload mode, run ./.venv-app/Scripts/gradio app/ui.py --demo-name app
 
 import gradio as gr
 

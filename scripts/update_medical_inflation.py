@@ -9,7 +9,7 @@ deploy that exact commit. It does not retrain or change the model, and the
 deployed app must read the artifact rather than call the BLS API at prediction time.
 
 Run:
-    .venv-app/Scripts/python scripts/update_medical_inflation.py
+    ./.venv-app/Scripts/python scripts/update_medical_inflation.py
 """
 
 from __future__ import annotations

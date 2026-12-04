@@ -13,8 +13,8 @@ Modes:
         ranking to `models/shap_feature_importance_test.csv`.
 
 Usage:
-    .venv-train/Scripts/python scripts/audit_shap_feature_importance.py smoke
-    .venv-train/Scripts/python scripts/audit_shap_feature_importance.py full
+    ./.venv-train/Scripts/python scripts/audit_shap_feature_importance.py smoke
+    ./.venv-train/Scripts/python scripts/audit_shap_feature_importance.py full
 """
 
 from argparse import ArgumentParser

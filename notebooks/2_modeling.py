@@ -261,7 +261,7 @@ del df_train_preprocessed, df_val_preprocessed, df_test_preprocessed
 #     The actual baseline model training run is implemented in <code><a href="../scripts/train_baseline.py">scripts/train_baseline.py</a></code>, uses the shared modeling logic in <code><a href="../src/modeling.py">src/modeling.py</a></code>, and is managed by the <code>baseline</code> DVC stage. This notebook contains documentation of the training setup and model evaluation of the saved model results.
 #     <br><br>
 #     To reproduce baseline training from the project root, run:<br>
-#     <code>.\.venv-train\Scripts\dvc.exe repro baseline</code>
+#     <code>./.venv-train/Scripts/dvc repro baseline</code>
 # </div> 
 
 # %% [markdown]
@@ -435,7 +435,7 @@ display(
 #     The actual code implementation, prompt, configuration, API calls, and result persistence live in <code><a href="../scripts/benchmark_llm.py">scripts/benchmark_llm.py</a></code>. This notebook evaluates the saved benchmark results.
 #     <br><br>
 #     To regenerate the benchmark, create <code>.env</code> from <code>.env.example</code> and set <code>GEMINI_API_KEY</code>. With MLflow running, use this command from the project root:<br>
-#     <code>.\.venv-train\Scripts\python.exe scripts\benchmark_llm.py</code>
+#     <code>./.venv-train/Scripts/python scripts/benchmark_llm.py</code>
 # </div>
 
 
@@ -1487,7 +1487,7 @@ plot_subgroup_performance(
 #     The analyses below evaluate the saved XGBoost quantile model on the validation set. Model training, MLflow logging, and artifact generation are handled by <code><a href="../scripts/train_xgboost_quantile.py">scripts/train_xgboost_quantile.py</a></code>. The notebook loads the saved model, metrics, and validation predictions without retraining or overwriting them.
 #     <br><br>
 #     To reproduce quantile regression training from the project root, run:<br>
-#     <code>.\.venv-train\Scripts\dvc.exe repro quantile</code>
+#     <code>./.venv-train/Scripts/dvc repro quantile</code>
 # </div>
 
 # %% [markdown]

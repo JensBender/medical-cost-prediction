@@ -19,9 +19,9 @@ navy background.
 Install the training dependencies, which include `python-pptx`, and run the
 Python generator from the repository root:
 
-```powershell
-.\.venv-train\Scripts\python -m pip install -r requirements-train.txt
-.\.venv-train\Scripts\python docs/slides/generate_slides.py v4
+```bash
+./.venv-train/Scripts/python -m pip install -r requirements-train.txt
+./.venv-train/Scripts/python docs/slides/generate_slides.py v4
 ```
 
 The script writes `medical-cost-planner-v4.pptx` under `exports/v4/`. It uses
@@ -58,8 +58,8 @@ to set these environment variables:
 
 Then add `--render`:
 
-```powershell
-.\.venv-train\Scripts\python docs/slides/generate_slides.py v5 --render
+```bash
+./.venv-train/Scripts/python docs/slides/generate_slides.py v5 --render
 ```
 
 The renderer reads the generated PowerPoint and writes `1.png` through `12.png`,

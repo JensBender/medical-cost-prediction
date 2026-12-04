@@ -395,7 +395,7 @@ artifact schema is:
 
 Calculate a medical cost inflation factor to adjust 2023 predictions to current dollars. Use medical-cost-specific inflation, not general inflation or a fixed annual rate. Calculate the factor from the U.S. Bureau of Labor Statistics (BLS) Consumer Price Index for All Urban Consumers (CPI-U) Medical Care, U.S. city average, all urban consumers, not seasonally adjusted series (`CUUR0000SAM`). See [BLS CPI-U Series `CUUR0000SAM`](https://data.bls.gov/timeseries/CUUR0000SAM).
 
-Store the inflation factor in `app/data/medical_inflation.json` for each application release so inference does not call an external service. Before an app release, run `.venv-app\Scripts\python scripts\update_medical_inflation.py`, review the artifact change, and commit it with the release. The script overwrites the current artifact. Git history preserves the medical inflation factors of prior app releases.
+Store the inflation factor in `app/data/medical_inflation.json` for each application release so inference does not call an external service. Before an app release, run `./.venv-app/Scripts/python scripts/update_medical_inflation.py`, review the artifact change, and commit it with the release. The script overwrites the current artifact. Git history preserves the medical inflation factors of prior app releases.
 
 ```json
 {
