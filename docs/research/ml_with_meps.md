@@ -1,4 +1,7 @@
 # Machine Learning with MEPS Data 
+
+> **Status:** Research notes from project planning (December 2025), not updated as the project evolved. For current decisions, see the [product requirements](../specs/product_requirements.md) and [technical specifications](../specs/technical_specifications.md).
+
 Deep Research report on existing machine learning projects using MEPS data.
 > **Tool:** ChatGPT Deep Research  
 > **Date:** 2025-12-05  

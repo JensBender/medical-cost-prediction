@@ -1,4 +1,7 @@
 # U.S. Healthcare Costs: A Quick Guide for Non-Americans
+
+> **Status:** Research notes from project planning (December 2025), not updated as the project evolved. For current decisions, see the [product requirements](../specs/product_requirements.md) and [technical specifications](../specs/technical_specifications.md).
+
 This document explains how healthcare costs work in the United States, focusing on concepts relevant to this project.
 
 
