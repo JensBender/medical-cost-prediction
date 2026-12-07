@@ -23,12 +23,14 @@ class PredictionInput(BaseModel):
     insurance_status: Literal["any_private", "public_only", "uninsured"] = Field(
         description="If the person has both private and public insurance, choose any_private."
     )
-    # TODO: Decide whether to allow family sizes above the training maximum.
     family_size: int = Field(
         ...,
         ge=1,
-        le=14,
-        description="Number of people living together as a family, including the person.",
+        le=20,
+        description=(
+            "Number of people in the home related by blood, marriage, or adoption, including the person. "
+            "Values above 14, the training maximum, are predicted as 14."
+        ),
     )
     education: Literal[
         "no_degree",

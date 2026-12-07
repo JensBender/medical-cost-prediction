@@ -96,6 +96,47 @@ def test_prediction_input_raises_birth_year_and_family_size_range_errors(
     }
 
 
+@pytest.mark.parametrize(
+    "family_size",
+    [
+        pytest.param(1, id="minimum"),
+        pytest.param(15, id="above_model_cap"),
+        pytest.param(20, id="maximum"),
+    ],
+)
+def test_prediction_input_accepts_family_size_in_range(
+    valid_prediction_input, family_size,
+):
+    prediction_input = valid_prediction_input.copy()
+    prediction_input["family_size"] = family_size
+
+    validated_input = PredictionInput.model_validate(prediction_input)
+
+    assert validated_input.family_size == family_size
+
+
+@pytest.mark.parametrize(
+    "family_size, expected_error_type",
+    [
+        pytest.param(0, "greater_than_equal", id="below_minimum"),
+        pytest.param(21, "less_than_equal", id="above_maximum"),
+    ],
+)
+def test_prediction_input_rejects_family_size_out_of_range(
+    valid_prediction_input, family_size, expected_error_type,
+):
+    prediction_input = valid_prediction_input.copy()
+    prediction_input["family_size"] = family_size
+
+    with pytest.raises(ValidationError) as validation_error_info:
+        PredictionInput.model_validate(prediction_input)
+
+    errors = validation_error_info.value.errors()
+    assert len(errors) == 1
+    assert errors[0]["loc"] == ("family_size",)
+    assert errors[0]["type"] == expected_error_type
+
+
 @pytest.mark.parametrize("field_name", ["birth_year", "family_size"])
 @pytest.mark.parametrize(
     "value",

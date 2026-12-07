@@ -98,6 +98,17 @@ The web form lists associate's degrees explicitly so users do not have to
 infer that they belong under `Other`. Both map to the pipeline's `Other`
 category.
 
+### Family size
+
+Family size counts the people in the home related by blood, marriage, or
+adoption, including the person.
+
+- **Web form:** Offers 1–13 and “14 or more”, which sends `14`.
+- **API:** Requires `family_size` as a whole number from 1 to 20. Values
+  outside this range are rejected.
+- **Preprocessor mapping:** The prediction service uses the validated family
+  size for `FAMSZE23`, capped at 14, the largest family in the training data.
+
 ## Boolean and missing-value rules
 
 For yes/no questions, the UI handler supplies Python `True` for Yes and
@@ -120,7 +131,6 @@ once it is decided and implemented. The notes come from earlier planning.
 
 | Input | Schema field | Preprocessor column | Notes |
 | --- | --- | --- | --- |
-| Family size | `family_size` | `FAMSZE23` | Count yourself and relatives by blood, marriage, or adoption in your home. Form draft offers 1–7 and “8+” (sent as `8`); the API accepts 1–14, the largest family in the training data. |
 | State | `region` | `REGION23` | Offer all 50 states and DC. Map each to its [Census region](https://www2.census.gov/geo/pdfs/maps-data/maps/reference/us_regdiv.pdf): `northeast` 1, `midwest` 2, `south` 3, `west` 4. |
 | Physical and mental health | `physical_health`, `mental_health` | `RTHLTH31`, `MNHLTH31` | Excellent, Very good, Good, Fair, Poor → 1–5. |
 | Family income | `family_income` | `POVCAT23` | Dollar ranges by family size → share of the poverty line: under 100%, 100–125%, 125–200%, 200–400%, 400%+ → 1–5. The [draft ranges](technical_specifications.md#draft-family-income-ranges) have a gap ($18,100 / $18,200). Clear the selected range when family size changes. |
