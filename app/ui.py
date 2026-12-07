@@ -17,7 +17,7 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
             interactive=True,
         )
         gr.Radio(
-            ["Male", "Female"],
+            [("Male", "male"), ("Female", "female")],
             label="Sex",
             value=None,
             min_width=280,
@@ -51,8 +51,14 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
 
     gr.Dropdown(
         [
-            "No Degree", "GED", "High School Diploma", "Associate's Degree",
-            "Bachelor's Degree", "Master's Degree", "Doctorate or Professional (MD, JD, etc.)", "Other",
+            ("No degree", "no_degree"),
+            ("GED", "ged"),
+            ("High school diploma", "high_school_diploma"),
+            ("Associate's degree", "associate_degree"),
+            ("Bachelor's degree", "bachelors_degree"),
+            ("Master's degree", "masters_degree"),
+            ("Doctorate or professional degree (MD, JD, etc.)", "doctorate"),
+            ("Other", "other"),
         ],
         label="Education",
         value=None,

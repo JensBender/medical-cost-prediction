@@ -117,17 +117,17 @@ feature is included.
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **IN-01** | Birth year | Year of birth | `gr.Number` | Year of birth. The person must be aged 18–125 on December 31 of the current year. | `AGE23X` |
 | **IN-02** | Sex | Sex | `gr.Radio` | ["Male", "Female"] | `SEX` |
-| **IN-03** | State | State of residence | `gr.Dropdown` | ["Alabama", "Alaska", "Arizona", ...] (50 States + DC) | `REGION23` (Mapped from State) |
+| **IN-03** | State | State of residence | `gr.Dropdown` | ["Alabama", "Alaska", "Arizona", ...] (50 states + DC) | `REGION23` (Mapped from State) |
 | **IN-04** | Marital status | Marital status | `gr.Dropdown` | ["Married", "Widowed", "Divorced", "Separated", "Never married"] | `MARRY31X_GRP` |
-| **IN-04b** | Recent Life Transition | Ask about recent changes in marital status or employment. Exact wording and time period to decide. | To decide | Optional. Yes if either kind of change applies. | `RECENT_LIFE_TRANSITION` |
+| **IN-04b** | Recent life transition | Ask about recent changes in marital status or employment. Exact wording and time period to decide. | To decide | Optional. Yes if either kind of change applies. | `RECENT_LIFE_TRANSITION` |
 | **IN-05a** | Family size | Family size | `gr.Dropdown` | 1–13, 14 or more | `FAMSZE23` |
-| **IN-05b** | Family Income | What is your family's total yearly income from all sources? | `gr.Dropdown` | Dynamic ranges based on family size (IN-05a). Map to 2023 family-income categories relative to the poverty line. | `POVCAT23` |
-| **IN-06** | Education | Education | `gr.Dropdown` | ["No Degree", "GED", "High School Diploma", "Associate's Degree", "Bachelor's Degree", "Master's Degree", "Doctorate or Professional (MD, JD, etc.)", "Other"] | `HIDEG` |
-| **IN-07** | Employment Status | What is your current employment status? | `gr.Dropdown` | ["Employed", "Not employed"] | `EMPST31_GRP` |
+| **IN-05b** | Family income | What is your family's total yearly income from all sources? | `gr.Dropdown` | Dynamic ranges based on family size (IN-05a). Map to 2023 family-income categories relative to the poverty line. | `POVCAT23` |
+| **IN-06** | Education | Education | `gr.Dropdown` | ["No degree", "GED", "High school diploma", "Associate's degree", "Bachelor's degree", "Master's degree", "Doctorate or professional degree (MD, JD, etc.)", "Other"] | `HIDEG` |
+| **IN-07** | Employment status | What is your current employment status? | `gr.Dropdown` | ["Employed", "Not employed"] | `EMPST31_GRP` |
 | **IN-08** | Health insurance | Health insurance | `gr.Dropdown` | ["Private insurance (with or without public coverage)", "Public insurance only", "No health insurance"] | `INSCOV23` |
-| **IN-09** | Physical Health | Compared with others your age, how would you rate your overall health? | `gr.Radio` | ["Excellent", "Very Good", "Good", "Fair", "Poor"] | `RTHLTH31` |
-| **IN-10** | Mental Health | In general, how would you rate your mental health? | `gr.Radio` | ["Excellent", "Very Good", "Good", "Fair", "Poor"] | `MNHLTH31` |
-| **IN-11** | Usual Source of Care | Is there a particular doctor's office, clinic, health center, or other place you usually go if you are sick or need medical advice? | `gr.Radio` | ["Yes", "No"] | `HAVEUS42` |
+| **IN-09** | Physical health | Compared with others your age, how would you rate your overall health? | `gr.Radio` | ["Excellent", "Very good", "Good", "Fair", "Poor"] | `RTHLTH31` |
+| **IN-10** | Mental health | In general, how would you rate your mental health? | `gr.Radio` | ["Excellent", "Very good", "Good", "Fair", "Poor"] | `MNHLTH31` |
+| **IN-11** | Usual source of care | Is there a particular doctor's office, clinic, health center, or other place you usually go if you are sick or need medical advice? | `gr.Radio` | ["Yes", "No"] | `HAVEUS42` |
 | **IN-12** | Smoker | Do you currently smoke? | `gr.Radio` | ["Yes", "No"] | `ADSMOK42` |
 
 **Multi-Selection Interactions** (2 UI interactions, 13 inputs)
@@ -137,8 +137,8 @@ is still open.
 
 | ID | UI Label | UI Question | UI Element | Options | MEPS Variables |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **IN-13** | Chronic Conditions Checklist (8 inputs) | Have you ever been told by a doctor or other health professional that you: | `gr.CheckboxGroup` | (1) have hypertension, also called high blood pressure, (2) have high cholesterol, (3) have diabetes or sugar diabetes, (4) have coronary heart disease, (5) had a stroke, (6) had cancer or a malignancy of any kind, (7) have arthritis, (8) have asthma | `HIBPDX`, `CHOLDX`, `DIABDX_M18`, `CHDDX`, `STRKDX`, `CANCERDX`, `ARTHDX`, `ASTHDX` |
-| **IN-14** | Limitations & Symptoms Checklist (5 inputs) | Do any of the following apply to you? | `gr.CheckboxGroup` | (1) I receive help or supervision with personal care such as bathing, dressing, or getting around the house, (2) I receive help or supervision with using the telephone, paying bills, taking medications, preparing light meals, doing laundry, or going shopping, (3) I have serious difficulty walking or climbing stairs, (4) I have serious difficulty concentrating, remembering, or making decisions, (5) During the past 12 months, I had pain, aching, stiffness, or swelling in or around a joint | `ADLHLP31`, `IADLHP31`, `WLKLIM31`, `COGLIM31`, `JTPAIN31_M18` |
+| **IN-13** | Chronic conditions checklist (8 inputs) | Have you ever been told by a doctor or other health professional that you: | `gr.CheckboxGroup` | (1) have hypertension, also called high blood pressure, (2) have high cholesterol, (3) have diabetes or sugar diabetes, (4) have coronary heart disease, (5) had a stroke, (6) had cancer or a malignancy of any kind, (7) have arthritis, (8) have asthma | `HIBPDX`, `CHOLDX`, `DIABDX_M18`, `CHDDX`, `STRKDX`, `CANCERDX`, `ARTHDX`, `ASTHDX` |
+| **IN-14** | Limitations and symptoms checklist (5 inputs) | Do any of the following apply to you? | `gr.CheckboxGroup` | (1) I receive help or supervision with personal care such as bathing, dressing, or getting around the house, (2) I receive help or supervision with using the telephone, paying bills, taking medications, preparing light meals, doing laundry, or going shopping, (3) I have serious difficulty walking or climbing stairs, (4) I have serious difficulty concentrating, remembering, or making decisions, (5) During the past 12 months, I had pain, aching, stiffness, or swelling in or around a joint | `ADLHLP31`, `IADLHP31`, `WLKLIM31`, `COGLIM31`, `JTPAIN31_M18` |
 
 
 ### Prediction Engine
@@ -217,7 +217,8 @@ Show each triggered note once in a single compact panel below the estimates. Kee
 
 | Aspect | Guideline | Gradio Implementation |
 | :--- | :--- | :--- |
-| **Tone** | Helpful, calm, non-judgmental. Avoid medical jargon (e.g., "High Blood Pressure" not "Hypertension"). | Use plain language in all UI text elements. |
+| **Tone** | Helpful, calm, non-judgmental. Avoid medical jargon (e.g., "High blood pressure" not "Hypertension"). | Use plain language in all UI text elements. |
+| **Casing** | Sentence case for all labels, hints, and options. Capitalize only the first word, proper nouns, and acronyms. | Applies to labels, `info` hints, and choice labels. |
 | **Visuals** | Trust-building colors (Blues/Greens). Clean, modern design. | Use `gr.themes.Soft()` or custom CSS via `gr.Blocks(css=...)`. |
 
 

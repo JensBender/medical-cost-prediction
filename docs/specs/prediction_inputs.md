@@ -85,13 +85,13 @@ either the string label or the numeric code.
 
 | Web form label | API and UI handler (`education`) | Pipeline (`HIDEG`) |
 | --- | --- | --- |
-| No Degree | `no_degree` | `"No Degree"` or `1` |
+| No degree | `no_degree` | `"No Degree"` or `1` |
 | GED | `ged` | `"GED"` or `2` |
-| High School Diploma | `high_school_diploma` | `"HS Diploma"` or `3` |
-| Associate's Degree | `associate_degree` | `"Other"` or `7` |
-| Bachelor's Degree | `bachelors_degree` | `"Bachelor's"` or `4` |
-| Master's Degree | `masters_degree` | `"Master's"` or `5` |
-| Doctorate or Professional (MD, JD, etc.) | `doctorate` | `"Doctorate"` or `6` |
+| High school diploma | `high_school_diploma` | `"HS Diploma"` or `3` |
+| Associate's degree | `associate_degree` | `"Other"` or `7` |
+| Bachelor's degree | `bachelors_degree` | `"Bachelor's"` or `4` |
+| Master's degree | `masters_degree` | `"Master's"` or `5` |
+| Doctorate or professional degree (MD, JD, etc.) | `doctorate` | `"Doctorate"` or `6` |
 | Other | `other` | `"Other"` or `7` |
 
 The web form lists associate's degrees explicitly so users do not have to
