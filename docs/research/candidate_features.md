@@ -1,5 +1,7 @@
 # Candidate Features for Medical Cost Prediction
 
+> **Status:** Research notes from project planning (December 2025), not updated as the project evolved. For current decisions, see the [product requirements](../specs/product_requirements.md) and [technical specifications](../specs/technical_specifications.md).
+
 > **Sources:** Gemini Deep Research (Dec 2025), MEPS H251 Codebook, and domain literature review.
 
 Candidate feature list for predicting annual out-of-pocket healthcare costs (`TOTSLF23`) using MEPS-HC 2023 data. Features are selected based on three criteria:
@@ -18,12 +20,10 @@ MEPS variable suffixes indicate when data was collected during the survey year:
 | `53` | End of year (Rounds 5/3) | `RTHLTH53` |
 | `23` or `23X` | Full-year summary or year-end point | `AGE23X`, `INSCOV23` |
 
-The Medical Cost Planner app is designed for use during Open Enrollment (Nov–Dec) to forecast healthcare costs for the **upcoming calendar year**. To mirror this prospective use case and prevent data leakage (using year-end health status to predict costs that have already occurred), we train specifically on **beginning-of-year (`31`) variables** for all time-varying features like perceived health, limitations, and symptoms. Chronic conditions are treated as temporally stable and measures from mid-year or end-of-year may be used if no beginning-of-year variable is available.
+The Medical Cost Planner app estimates a **year** of healthcare costs from what users know when they plan. To mirror this prospective use case and prevent data leakage (using year-end health status to predict costs that have already occurred), we train specifically on **beginning-of-year (`31`) variables** for all time-varying features like perceived health, limitations, and symptoms. Chronic conditions are treated as temporally stable and measures from mid-year or end-of-year may be used if no beginning-of-year variable is available.
 
 **Training-Serving Temporal Skew**  
-MEPS `31` variables are collected Jan–June of the survey year, meaning some "beginning of year" values may reflect events that occurred after costs started accumulating. App users providing data in Nov–Dec for the upcoming year perform a strictly prospective prediction. This may cause slight overestimation of costs in training metrics compared to real-world performance. The effect is expected to be small since most high-importance features (chronic conditions, demographics) are temporally stable. 
-
-Note: For predictions made in Oct–Dec, consider using the upcoming year as the target year for age calculation to align with open enrollment planning.
+MEPS `31` variables are collected Jan–June of the survey year, meaning some "beginning of year" values may reflect events that occurred after costs started accumulating. App users answer before or early in the year they plan for, so their answers carry less information about that year's costs. Evaluation metrics may therefore slightly overstate real-world accuracy. The effect is expected to be small since most high-importance features (chronic conditions, demographics) are temporally stable. 
 
 
 ## Feature Categories

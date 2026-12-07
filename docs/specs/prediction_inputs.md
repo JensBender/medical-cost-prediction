@@ -50,6 +50,9 @@ directly and must provide the inputs in the preprocessor format.
 
 For example, a validated age of 90 becomes `AGE23X = 85`.
 
+See [Prediction Period](product_requirements.md#prediction-period) for why
+age uses the current year.
+
 ### Sex
 
 `sex` is required. The API and UI handler must supply one of the values

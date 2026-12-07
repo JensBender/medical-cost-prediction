@@ -82,7 +82,7 @@ The primary goal is a fast, frictionless user experience. We prioritize usabilit
 <details>
 <summary>ℹ️ <strong>Temporal Alignment: Why Variable Suffixes Matter</strong> (click to expand)</summary>
 
-**Use Case:** Users access the app during Open Enrollment (Nov–Dec) to predict costs for the **upcoming year**. We train on MEPS data where features predict that same year's total costs.
+**Use Case:** Users enter their current details to estimate a **year** of costs ahead (see [Prediction Period](product_requirements.md#prediction-period)). We train on MEPS data where features predict that same year's total costs.
 
 **MEPS Variable Suffixes:**
 | Suffix | Timing | Example |

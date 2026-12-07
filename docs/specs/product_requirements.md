@@ -121,7 +121,7 @@ feature is included.
 | **IN-04** | Marital status | Marital status | `gr.Dropdown` | ["Married", "Widowed", "Divorced", "Separated", "Never married"] | `MARRY31X_GRP` |
 | **IN-04b** | Recent Life Transition | Ask about recent changes in marital status or employment. Exact wording and time period to decide. | To decide | Optional. Yes if either kind of change applies. | `RECENT_LIFE_TRANSITION` |
 | **IN-05a** | Family Size | How many people (including yourself) live in your home who are related to you by blood, marriage, or adoption? | `gr.Dropdown` | [1, 2, 3, 4, 5, 6, 7, 8+] | `FAMSZE23` |
-| **IN-05b** | Family Income | What is your family's total annual income from all sources? | `gr.Dropdown` | Dynamic ranges based on family size (IN-05a). Map to 2023 family-income categories relative to the poverty line. | `POVCAT23` |
+| **IN-05b** | Family Income | What is your family's total yearly income from all sources? | `gr.Dropdown` | Dynamic ranges based on family size (IN-05a). Map to 2023 family-income categories relative to the poverty line. | `POVCAT23` |
 | **IN-06** | Education | Education | `gr.Dropdown` | ["No Degree", "GED", "High School Diploma", "Associate's Degree", "Bachelor's Degree", "Master's Degree", "Doctorate or Professional (MD, JD, etc.)", "Other"] | `HIDEG` |
 | **IN-07** | Employment Status | What is your current employment status? | `gr.Dropdown` | ["Employed", "Not employed"] | `EMPST31_GRP` |
 | **IN-08** | Health insurance | Health insurance | `gr.Dropdown` | ["Private insurance (with or without public coverage)", "Public insurance only", "No health insurance"] | `INSCOV23` |
@@ -154,12 +154,27 @@ is still open.
 ### Result Display
 | ID | Component | Description | UI Element | Example |
 | :--- | :--- | :--- | :--- | :--- |
-| **UI-01** | **Cost Summary** | Large, prominent display of the plan-around estimate, typical range, and safety cushion. | `gr.Markdown` | "**Your Estimated Out-of-Pocket Costs for Next Year:** **Plan around:** $1,350, **Typical range:** $520–$2,400, **Safety cushion:** $5,200" |
+| **UI-01** | **Cost Summary** | Large, prominent display of the plan-around estimate, typical range, and safety cushion. | `gr.Markdown` | "**Your Estimated Yearly Out-of-Pocket Costs:** **Plan around:** $1,350, **Typical range:** $520–$2,400, **Safety cushion:** $5,200" |
 | **UI-02** | **Cost Drivers** | The five answers with the largest absolute SHAP contributions to the plan-around estimate, shown in current dollars. | `gr.Markdown` | **These five answers contributed most to your plan-around estimate:** "Age: 68, +$480; Diabetes: Yes, +$370; Physical health: Good, -$90" |
 | **UI-03** | **Comparison Benchmarks** | Bar chart comparing the user with national and age-group benchmarks. | `gr.Plot` | "Typical American: $248 vs. Typical for ages 35-49: $170"<br> |
-| **UI-04** | **Limitations Notice** | Always-on guidance to help users interpret their prediction and understand the rare-tail limitation. | `gr.Markdown` | "**About this estimate**<br>This is a planning estimate of annual out-of-pocket costs for one adult, not a specific medical bill. It uses 2023 U.S. survey data, adjusted to current dollars. Premiums and over-the-counter costs are excluded. New diagnoses, accidents, hospital stays, or your insurance plan’s rules can make actual costs higher." |
+| **UI-04** | **Limitations Notice** | Always-on guidance to help users interpret their prediction and understand the rare-tail limitation. | `gr.Markdown` | "**About this estimate**<br>This is a planning estimate of yearly out-of-pocket costs for one adult, not a specific medical bill. It uses 2023 U.S. survey data, adjusted to current dollars. Premiums and over-the-counter costs are excluded. New diagnoses, accidents, hospital stays, or your insurance plan’s rules can make actual costs higher." |
 | **UI-05** | **Planning Note** | Dynamic planning note displayed only when it is actionable and based on the current prediction or selected user inputs. | `gr.Markdown` | "**Planning note**<br>Costs for profiles like yours can vary a lot. To reduce the risk of underbudgeting, consider planning closer to the safety cushion." |
 | **UI-06** | **Permanent Footer** | Always-visible disclaimer at the bottom of the page. Covers legal liability and data aging limitations. | `gr.Markdown` | *"Not intended as medical, financial, or legal advice. Based on 2023 U.S. national survey data."* |
+
+### Prediction Period
+
+**Decision:** The app estimates out-of-pocket costs for one year without naming a calendar year or start date.
+
+- Results describe costs as "yearly" (UI-01, UI-04).
+- Age is `current_year - birth_year`, the age at the end of the current year (IN-01).
+- Inflation adjustment uses the latest month's prices, without projecting future inflation (FR-02).
+
+**Rationale:**
+
+- The model learned calendar-year totals (`TOTSLF23`), with age at the end of that year (`AGE23X`). It estimates a year of costs for a profile, not costs for a specific period.
+- Users plan for the upcoming year during open enrollment (October–December) and for the current year early in the year. "Yearly" fits both.
+- Naming a year or a 12-month window would imply more precision than the data supports. The choice of year would change only age, by at most one year, and the inflation adjustment, and projecting inflation would add uncertainty. For users planning the upcoming year, the resulting underestimate is small compared with the typical range.
+- More explanation would add text most users won't read (see [UX-First Rationale](#ux-first-rationale)).
 
 ### Planning Note Policy
 Planning notes explain relevant prediction limitations and suggest a practical action. Guidance to consider planning closer to the safety cushion is shown for:
