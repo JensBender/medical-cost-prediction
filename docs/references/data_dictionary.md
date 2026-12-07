@@ -76,7 +76,7 @@ The tables below describe semantic types. Family income (`POVCAT23`) and physica
 | Variable | Label | Semantic Type | Storage Type | Values | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **POVCAT23** | FAMILY INCOME AS % OF POVERTY LINE | Ordinal | Int | 1=Poor/Negative, 2=Near Poor, 3=Low Income, 4=Middle Income, 5=High Income | Derived variable. Usually no missing codes. |
-| **FAMSZE23** | TOTAL NUMBER OF PERSONS IN FAMILY | Numerical | Int | 1–14 | Count of related persons in the reporting unit. |
+| **FAMSZE23** | TOTAL NUMBER OF PERSONS IN FAMILY | Numerical | Int | 1–14 | Number of people in the family: the person, their spouse or partner, and relatives living in the same home. |
 | **HIDEG** | HIGHEST DEGREE WHEN FIRST ENTERED | Nominal | Int | 1=No Degree, 2=GED, 3=HS Diploma, 4=Bachelor's, 5=Master's, 6=Doctorate, 7=Other, 8=Under 16 | Highest degree attained. Codes -1, -7, -8, -9 apply. 8 is Under 16. |
 | **EMPST31** | EMPLOYMENT STATUS - R3/1 | Nominal | Int | 1=Employed, 2=Job to return to, 3=Job during ref period, 4=Not employed | Status at beginning of year. Codes -1, -7, -8, -9 apply. |
 

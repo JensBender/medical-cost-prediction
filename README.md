@@ -642,7 +642,7 @@ Form completion in under 90 seconds is a soft goal. Feature reduction will be co
 | Region | `REGION23` | Census region. | Nominal (Int) | 1=Northeast, 2=Midwest, 3=South, 4=West |
 | Marital Status | `MARRY31X` | Status at beginning of year. | Nominal (Int) | 1=Married, 2=Widowed, 3=Divorced, 4=Separated, 5=Never Married |
 | Family Income | `POVCAT23` | Family income relative to poverty line. | Numerical (Int) | 1=Poor/Negative, 2=Near Poor, 3=Low Income, 4=Middle Income, 5=High Income |
-| Family Size | `FAMSZE23` | Number of related persons residing together. | Numerical (Int) | 1–14 |
+| Family Size | `FAMSZE23` | Number of people in the family: the person, their spouse or partner, and relatives living in the same home. | Numerical (Int) | 1–14 |
 | Education | `HIDEG` | Highest degree attained. | Nominal (Int) | 1=No Degree, 2=GED, 3=HS Diploma, 4=Bachelor's, 5=Master's, 6=Doctorate, 7=Other |
 | Employment Status | `EMPST31` | Status at beginning of year. | Nominal (Int) | 1=Employed, 2=Job to Return To, 3=Job in Ref Period, 4=Not Employed |
 | Insurance | `INSCOV23` | Coverage status. | Nominal (Int) | 1=Any Private, 2=Public Only, 3=Uninsured |

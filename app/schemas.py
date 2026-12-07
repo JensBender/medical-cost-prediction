@@ -28,7 +28,7 @@ class PredictionInput(BaseModel):
         ge=1,
         le=20,
         description=(
-            "Number of people in the home related by blood, marriage, or adoption, including the person. "
+            "Counts the person, their spouse or partner, and relatives living in the same home. "
             "Values above 14, the training maximum, are predicted as 14."
         ),
     )

@@ -43,7 +43,7 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
         gr.Dropdown(
             [(str(n), n) for n in range(1, 14)] + [("14 or more", 14)],
             label="Family size",
-            info="People in your home related to you by blood, marriage, or adoption, including yourself.",
+            info="You, your spouse or partner, and relatives you live with.",
             value=None,
             min_width=280,
             interactive=True,

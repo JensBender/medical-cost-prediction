@@ -100,8 +100,8 @@ category.
 
 ### Family size
 
-Family size counts the people in the home related by blood, marriage, or
-adoption, including the person.
+Family size counts the person, their spouse or partner, and relatives
+living in the same home.
 
 - **Web form:** Offers 1–13 and “14 or more”, which sends `14`.
 - **API:** Requires `family_size` as a whole number from 1 to 20. Values
