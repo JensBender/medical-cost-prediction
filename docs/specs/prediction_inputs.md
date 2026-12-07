@@ -115,7 +115,7 @@ How to read the table:
 | Web form input | How the form asks | Schema field | Prediction service mapping | Preprocessor column |
 | --- | --- | --- | --- | --- |
 | Sex* | As selected | `sex` | `female` → `0`, `male` → `1` | `SEX` |
-| Insurance status* | People with both private and public coverage choose `any_private`. [⚠ Q7](#7-insurance-wording) | `insurance_status` | `any_private` → `1`, `public_only` → `2`, `uninsured` → `3` | `INSCOV23` |
+| Insurance status* | See [Health insurance](#health-insurance) | `insurance_status` | `any_private` → `1`, `public_only` → `2`, `uninsured` → `3` | `INSCOV23` |
 | Family size* | The selected count, or `8` for “8+”. [⚠ Q1](#1-family-size) | `family_size` | Used as entered (1–14) | `FAMSZE23` |
 | Education* | No Degree<br>GED<br>High School Diploma<br>Associate's Degree<br>Bachelor's Degree<br>Master's Degree<br>Doctorate or Professional (MD, JD, etc.)<br>Other | `education` | Associate’s degree and Other both map to `7`. | `HIDEG` |
 | State | Look up the state’s Census region | `region` | `northeast` → `1`, `midwest` → `2`, `south` → `3`, `west` → `4` | `REGION23` |
@@ -304,28 +304,17 @@ finalizing the form wording, schema descriptions, and table labels.
 
 ### 6. Time reference
 
-**Where things stand:** The specs call for status at the start of the forecast
-year, but several draft questions ask about today.
+**Where things stand:** The app leaves the
+[prediction period](product_requirements.md#prediction-period) open, and the
+insurance question asks without a time frame. Several other draft questions
+ask about today.
 
 **To decide:**
 
-- For insurance, employment, marital status, and health, whether users report
-  their status today, at the start of the forecast year, or as they expect it
-  to be during that year.
+- For employment, marital status, and health, whether to keep asking about
+  today or to leave the time frame open, as for insurance.
 - What date “ever diagnosed” and “past 12 months” should count back from.
   Keep those phrases in the relevant questions.
-
-### 7. Insurance wording
-
-**Where things stand:** Anyone with both private and public insurance selects
-`any_private`.
-
-**To decide:**
-
-- Which examples would help users choose between private coverage, public-only
-  coverage, and no coverage.
-- Which coverage to report if it changes during the year. See [time
-  reference](#6-time-reference).
 
 </details>
 

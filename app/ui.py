@@ -27,11 +27,15 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
     with gr.Row():
         gr.Dropdown(
             [
-                "Private insurance (with or without public coverage)",
-                "Public insurance only",
-                "No health insurance",
+                ("Private insurance (with or without public coverage)", "any_private"),
+                ("Public insurance only", "public_only"),
+                ("No health insurance", "uninsured"),
             ],
             label="Health insurance",
+            info=(
+                "Private includes employer, marketplace, Medigap, and TRICARE plans. "
+                "Public includes Medicare and Medicaid."
+            ),
             value=None,
             min_width=280,
             interactive=True,
