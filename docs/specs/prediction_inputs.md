@@ -98,110 +98,11 @@ The web form lists associate's degrees explicitly so users do not have to
 infer that they belong under `Other`. Both map to the pipeline's `Other`
 category.
 
-<details>
-<summary>Other inputs — draft notes</summary>
-
-How to read the table:
-
-- An asterisk (\*) marks a required input field (sex, insurance status,
-  family size, education).
-- **As selected** means the UI handler uses the schema value for the selected
-  label. For example, “Very Good” becomes `very_good`.
-- **`true` → `1`, `false` → `0`** is the yes/no rule. It also covers checklist
-  items. See the [Boolean and missing-value rules](#boolean-and-missing-value-rules).
-- **⚠ Q1, Q2, …** link to open questions. The
-  [time reference](#6-time-reference) (Q6) also needs review across the form.
-
-| Web form input | How the form asks | Schema field | Prediction service mapping | Preprocessor column |
-| --- | --- | --- | --- | --- |
-| Sex* | As selected | `sex` | `female` → `0`, `male` → `1` | `SEX` |
-| Insurance status* | See [Health insurance](#health-insurance) | `insurance_status` | `any_private` → `1`, `public_only` → `2`, `uninsured` → `3` | `INSCOV23` |
-| Family size* | The selected count, or `8` for “8+”. [⚠ Q1](#1-family-size) | `family_size` | Used as entered (1–14) | `FAMSZE23` |
-| Education* | No Degree<br>GED<br>High School Diploma<br>Associate's Degree<br>Bachelor's Degree<br>Master's Degree<br>Doctorate or Professional (MD, JD, etc.)<br>Other | `education` | Associate’s degree and Other both map to `7`. | `HIDEG` |
-| State | Look up the state’s Census region | `region` | `northeast` → `1`, `midwest` → `2`, `south` → `3`, `west` → `4` | `REGION23` |
-| Physical health | As selected | `physical_health` | [Health rating codes](#health-ratings) | `RTHLTH31` |
-| Mental health | As selected | `mental_health` | [Health rating codes](#health-ratings) | `MNHLTH31` |
-| Family income range | Dollar range → poverty-line category. [⚠ Q2](#2-family-income) | `family_income` | [Income codes](#family-income) | `POVCAT23` |
-| Marital status | As selected | `marital_status` | [Marital status codes](#marital-status) | `MARRY31X_GRP` |
-| Employment status | As selected. [⚠ Q3](#3-employment-and-recent-life-transition) | `employment_status` | `employed` → `1`, `not_employed` → `0` | `EMPST31_GRP` |
-| Recent life transition | Separate yes/no question. [⚠ Q3](#3-employment-and-recent-life-transition) | `recent_life_transition` | `true` → `1`, `false` → `0` | `RECENT_LIFE_TRANSITION` |
-| Usual source of care | Yes/no | `usual_source_of_care` | `true` → `1`, `false` → `0` | `HAVEUS42` |
-| Current cigarette smoking | Yes/no | `smoker` | `true` → `1`, `false` → `0` | `ADSMOK42` |
-| High blood pressure | Conditions checklist | `hypertension` | `true` → `1`, `false` → `0` | `HIBPDX` |
-| High cholesterol | Conditions checklist | `high_cholesterol` | `true` → `1`, `false` → `0` | `CHOLDX` |
-| Diabetes | Conditions checklist | `diabetes` | `true` → `1`, `false` → `0` | `DIABDX_M18` |
-| Coronary heart disease | Conditions checklist | `coronary_heart_disease` | `true` → `1`, `false` → `0` | `CHDDX` |
-| Stroke | Conditions checklist | `stroke` | `true` → `1`, `false` → `0` | `STRKDX` |
-| Cancer | Conditions checklist | `cancer` | `true` → `1`, `false` → `0` | `CANCERDX` |
-| Arthritis | Conditions checklist | `arthritis` | `true` → `1`, `false` → `0` | `ARTHDX` |
-| Asthma | Conditions checklist | `asthma` | `true` → `1`, `false` → `0` | `ASTHDX` |
-| Help with personal care | Limitations and symptoms checklist | `receives_personal_care_help` | `true` → `1`, `false` → `0` | `ADLHLP31` |
-| Help with daily tasks | Limitations and symptoms checklist | `receives_daily_tasks_help` | `true` → `1`, `false` → `0` | `IADLHP31` |
-| Walking limitation | Limitations and symptoms checklist. [⚠ Q5](#5-limitations-and-symptoms-wording) | `walking_limitation` | `true` → `1`, `false` → `0` | `WLKLIM31` |
-| Cognitive limitation | Limitations and symptoms checklist. [⚠ Q5](#5-limitations-and-symptoms-wording) | `cognitive_limitation` | `true` → `1`, `false` → `0` | `COGLIM31` |
-| Joint symptoms in the past 12 months | Limitations and symptoms checklist | `joint_pain` | `true` → `1`, `false` → `0` | `JTPAIN31_M18` |
-
-### Form details
-
-- **State.** Offer all 50 states and DC. Map each to its [Census region](https://www2.census.gov/geo/pdfs/maps-data/maps/reference/us_regdiv.pdf).
-- **Family size.** Count yourself and anyone in your home related to you by
-  blood, marriage, or adoption. (Open question: [Q1](#1-family-size).)
-- **Family income.** Clear the selected income range when family size changes.
-- **Conditions checklist.** Ask whether a doctor or other health professional
-  has ever diagnosed each condition.
-- **Limitations and symptoms checklist.** Help with personal care or daily
-  tasks includes supervision. Joint symptoms include pain, aching, stiffness,
-  or swelling in or around a joint in the past 12 months. (Open question:
-  [Q5](#5-limitations-and-symptoms-wording).)
-
-See the [product requirements](product_requirements.md#user-inputs) for the full questions.
-
-### Family income
-
-The form shows dollar ranges, which the system converts to a share of the
-poverty line. The shared schema currently accepts the categories below. The
-[dollar ranges and API input format](#2-family-income) are still under review.
-
-| Family income as a share of the poverty line | Schema value | Preprocessor code |
-| --- | --- | --- |
-| Under 100% | `poor` | `1` |
-| 100% to under 125% | `near_poor` | `2` |
-| 125% to under 200% | `low_income` | `3` |
-| 200% to under 400% | `middle_income` | `4` |
-| 400% or more | `high_income` | `5` |
-
-### Health ratings
-
-Physical and mental health use the same codes.
-
-| Rating | Schema value | Preprocessor code |
-| --- | --- | --- |
-| Excellent | `excellent` | `1` |
-| Very good | `very_good` | `2` |
-| Good | `good` | `3` |
-| Fair | `fair` | `4` |
-| Poor | `poor` | `5` |
-
-### Marital status
-
-| Status | Schema value | Preprocessor code |
-| --- | --- | --- |
-| Married | `married` | `1` |
-| Widowed | `widowed` | `2` |
-| Divorced | `divorced` | `3` |
-| Separated | `separated` | `4` |
-| Never married | `never_married` | `5` |
-
 ## Boolean and missing-value rules
 
 For yes/no questions, the UI handler supplies Python `True` for Yes and
 `False` for No. API callers send JSON `true` and `false`. The prediction
 service maps `True` to `1` and `False` to `0` for all Boolean fields.
-
-Each checklist item has its own Boolean field. If someone checks at least one
-item, the UI handler supplies `True` for each checked item and `False` for the
-rest of that checklist. How to handle an empty checklist or a “None of these”
-choice is [still open](#4-checklists-and-missing-answers).
 
 Required fields must always be answered. The schema rejects a request if a
 required field is missing or `None` (JSON `null`). Optional fields can be left
@@ -212,111 +113,24 @@ Booleans for yes/no answers. For example, `"very_good"`, family size `2`, and
 Python `False` (JSON `false`) are valid. The schema rejects `"Very Good"`,
 `"2"`, and `"false"`, as well as unknown fields.
 
-## Open decisions and definitions to review
+## Remaining inputs
 
-Each item below states where things stand, what needs deciding, and, where the
-specs make it clear, why it matters.
+Each input below gets its own section under [Input mapping](#input-mapping)
+once it is decided and implemented. The notes come from earlier planning.
 
-### 1. Family size
-
-**Where things stand:** The form sends `8` for any family of eight or more. The
-API accepts exact counts up to 14, the largest family in the training data.
-
-**To decide:**
-
-- Whether the form should keep “8+”.
-- Which income ranges families of eight or more should see.
-- Whether the API should accept counts above 14.
-
-**Why it matters:** The form clears the selected income range when family size
-changes, so family size and income ranges must be decided together (see
-[Q2](#2-family-income)).
-
-### 2. Family income
-
-**Where things stand:** The API accepts five poverty-line categories. The
-dollar ranges shown on the form are still in draft.
-
-**To decide:**
-
-- The income period (for example, annual or monthly).
-- The poverty-line source and year, and any rules that vary by location.
-- The exact dollar cutoffs, and how to round them for display, including for
-  families of eight or more.
-- Whether API callers should keep sending a category or send a dollar amount.
-  If they send an amount, what else the prediction service needs to find the
-  category.
-
-**Known problem:** One [draft range](technical_specifications.md#draft-family-income-ranges)
-ends at $18,100 and the next starts at $18,200, which leaves a gap. Every
-income must fall into exactly one range.
-
-### 3. Employment and recent life transition
-
-**Where things stand:** The [training notebook](../../notebooks/1_eda_and_preprocessing.py)
-counts “Job to Return To” and “Job in Ref Period” as `not_employed` and flags
-both as recent transitions. Someone temporarily away from work might choose
-“Employed” on the form.
-
-**To decide:**
-
-- How the employment question should guide people who are temporarily away
-  from work.
-- Which marital or job changes count as a recent transition, and how far back
-  the question should go. The notebook suggests 12 months. The product
-  requirements leave the period open.
-- Whether the final wording captures the events used in training.
-
-The transition question is asked separately from current marital and
-employment status.
-
-### 4. Checklists and missing answers
-
-**Where things stand:** The API currently treats an omitted condition or
-limitation as unanswered, not as No.
-
-**To decide:**
-
-- How the form distinguishes a skipped checklist from “None of these”, and
-  whether “None of these” can be selected alongside another item.
-- When someone checks one item, whether every unchecked item counts as No, or
-  whether users can leave individual items unanswered.
-- Whether the API should default an omitted item to No, and whether an
-  explicit `null` should mean something different.
-
-Apply the same decision to the form, schema defaults, and prediction service
-mapping.
-
-### 5. Limitations and symptoms wording
-
-**Where things stand:** The form draft and the schema describe the same two
-limitations differently.
-
-- **Walking.** The form draft asks about **serious difficulty** walking or
-  climbing stairs. The schema also mentions lifting and bending and leaves
-  severity unspecified.
-- **Cognitive.** The draft asks about serious difficulty concentrating,
-  remembering, or making decisions. The schema also mentions confusion and
-  supervision for safety.
-
-**To decide:** Check both questions against the training definitions before
-finalizing the form wording, schema descriptions, and table labels.
-
-### 6. Time reference
-
-**Where things stand:** The app leaves the
-[prediction period](product_requirements.md#prediction-period) open, and the
-insurance question asks without a time frame. Several other draft questions
-ask about today.
-
-**To decide:**
-
-- For employment, marital status, and health, whether to keep asking about
-  today or to leave the time frame open, as for insurance.
-- What date “ever diagnosed” and “past 12 months” should count back from.
-  Keep those phrases in the relevant questions.
-
-</details>
+| Input | Schema field | Preprocessor column | Notes |
+| --- | --- | --- | --- |
+| Family size | `family_size` | `FAMSZE23` | Count yourself and relatives by blood, marriage, or adoption in your home. Form draft offers 1–7 and “8+” (sent as `8`); the API accepts 1–14, the largest family in the training data. |
+| State | `region` | `REGION23` | Offer all 50 states and DC. Map each to its [Census region](https://www2.census.gov/geo/pdfs/maps-data/maps/reference/us_regdiv.pdf): `northeast` 1, `midwest` 2, `south` 3, `west` 4. |
+| Physical and mental health | `physical_health`, `mental_health` | `RTHLTH31`, `MNHLTH31` | Excellent, Very good, Good, Fair, Poor → 1–5. |
+| Family income | `family_income` | `POVCAT23` | Dollar ranges by family size → share of the poverty line: under 100%, 100–125%, 125–200%, 200–400%, 400%+ → 1–5. The [draft ranges](technical_specifications.md#draft-family-income-ranges) have a gap ($18,100 / $18,200). Clear the selected range when family size changes. |
+| Marital status | `marital_status` | `MARRY31X_GRP` | Married, Widowed, Divorced, Separated, Never married → 1–5. |
+| Employment status | `employment_status` | `EMPST31_GRP` | `employed` 1, `not_employed` 0. Training counts “job to return to” as not employed. |
+| Recent life transition | `recent_life_transition` | `RECENT_LIFE_TRANSITION` | Marital or job change. Wording and look-back period open. |
+| Usual source of care | `usual_source_of_care` | `HAVEUS42` | Yes/no. |
+| Current cigarette smoking | `smoker` | `ADSMOK42` | Yes/no. |
+| Conditions checklist | `hypertension`, `high_cholesterol`, `diabetes`, `coronary_heart_disease`, `stroke`, `cancer`, `arthritis`, `asthma` | `HIBPDX`, `CHOLDX`, `DIABDX_M18`, `CHDDX`, `STRKDX`, `CANCERDX`, `ARTHDX`, `ASTHDX` | Ever diagnosed by a doctor or other health professional. Decide how an empty checklist is handled. |
+| Limitations and symptoms checklist | `receives_personal_care_help`, `receives_daily_tasks_help`, `walking_limitation`, `cognitive_limitation`, `joint_pain` | `ADLHLP31`, `IADLHP31`, `WLKLIM31`, `COGLIM31`, `JTPAIN31_M18` | Help includes supervision. Joint symptoms are in the past 12 months. Align the walking and cognitive wording with the schema. |
 
 ## Direct Python inputs
 
