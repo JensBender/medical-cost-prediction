@@ -586,7 +586,7 @@ def build_presentation():
         example_border.line.color.rgb = RGBColor.from_string(RULE)
         example_border.line.width = Pt(1)
         example_border._element.spPr.append(OxmlElement("a:effectLst"))
-    text(example, "Output heading", "Your estimated out-of-pocket costs for next year",
+    text(example, "Output heading", "Your estimated yearly out-of-pocket costs",
          72, 132, 1136, 38, 28, bold=True)
     for slide, label_y, value_y, value_size in (
         (example, 190, 228, 42),

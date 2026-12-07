@@ -485,7 +485,7 @@ higher-cost year, with explanations and comparisons available to expand.
 
 **Title detail:** (high cost profile: 69 years, arthritis)
 
-**Your estimated out-of-pocket costs for next year**
+**Your estimated yearly out-of-pocket costs**
 
 | Plan around | Typical range | Safety cushion |
 | --- | --- | --- |

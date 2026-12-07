@@ -1375,7 +1375,7 @@ plot_subgroup_performance(
 #
 # <div style="background-color:#e8f4fd; padding:15px; border:3px solid #d0e7fa; border-radius:6px;">
 #     ℹ️ <strong>"Plan Around + Safety Cushion" Approach</strong> <br> 
-#     For the medical cost planner, adopt a "Plan Around + Safety Cushion" approach to give app users a helpful, accurate, and actionable prediction for next year's out-of-pocket costs.
+#     For the medical cost planner, adopt a "Plan Around + Safety Cushion" approach to give app users a helpful, accurate, and actionable prediction of yearly out-of-pocket costs.
 # <br><br>
 # <strong>Rationale: Why Prediction Ranges Matter</strong> <br>
 # Standard models provide a point estimate (a single mean or median) that implies false precision. A better approach is to show a plan-around estimate, a typical range, and a safety cushion so users can act on the result without needing deep technical knowledge.
@@ -1433,14 +1433,14 @@ plot_subgroup_performance(
 #     </tr>
 #     <tr>
 #         <td style="background-color: #fcfcfc; border: 1px solid #ddd; padding: 15px; vertical-align: top; border-radius: 4px;">
-#             <b>Your Estimated Out-of-Pocket Costs for Next Year</b><br><br>
+#             <b>Your Estimated Yearly Out-of-Pocket Costs</b><br><br>
 #             💰 <b>Plan around:</b> \$180<br>
 #             📊 <b>Typical range:</b> \$50 – \$450<br>
 #             🛡️ <b>Safety cushion:</b> \$900<br><br>
 #             <span style="font-size: 0.85em; color: #555;">Plan around gives you an estimate of your typical costs. The typical range shows how much those costs usually vary. The safety cushion helps you budget for a higher-cost year. Costs can still be higher.</span>
 #         </td>
 #         <td style="background-color: #fcfcfc; border: 1px solid #ddd; padding: 15px; vertical-align: top; border-radius: 4px;">
-#             <b>Your Estimated Out-of-Pocket Costs for Next Year</b><br><br>
+#             <b>Your Estimated Yearly Out-of-Pocket Costs</b><br><br>
 #             💰 <b>Plan around:</b> \$2,850<br>
 #             📊 <b>Typical range:</b> \$1,100 – \$7,200<br>
 #             🛡️ <b>Safety cushion:</b> \$9,500<br><br>
@@ -4045,7 +4045,7 @@ plot_quantile_subgroup_predictions(
 #         </tr>
 #         <tr>
 #             <td style="background-color:#fcfcfc; border:1px solid #ddd; padding:15px; vertical-align:top; border-radius:4px;">
-#                 <b>Your Estimated Out-of-Pocket Costs for Next Year</b><br><br>
+#                 <b>Your Estimated Yearly Out-of-Pocket Costs</b><br><br>
 #                 💰 <b>Plan around:</b> \$420<br>
 #                 📊 <b>Typical range:</b> \$120 – \$980<br>
 #                 🛡️ <b>Safety cushion:</b> \$1,850<br><br>
@@ -4077,10 +4077,10 @@ plot_quantile_subgroup_predictions(
 #                 </details>
 #                 <br>
 #                 <b>About this estimate</b><br>
-#                 <span style="font-size:0.85em; color:#555;">This is a planning estimate of annual out-of-pocket costs for one adult, not a specific medical bill. It uses 2023 U.S. survey data, adjusted to current dollars. Premiums and over-the-counter costs are excluded. New diagnoses, accidents, hospital stays, or your insurance plan’s rules can make actual costs higher.</span>
+#                 <span style="font-size:0.85em; color:#555;">This is a planning estimate of yearly out-of-pocket costs for one adult, not a specific medical bill. It uses 2023 U.S. survey data, adjusted to current dollars. Premiums and over-the-counter costs are excluded. New diagnoses, accidents, hospital stays, or your insurance plan’s rules can make actual costs higher.</span>
 #             </td>
 #             <td style="background-color:#fcfcfc; border:1px solid #ddd; padding:15px; vertical-align:top; border-radius:4px;">
-#                 <b>Your Estimated Out-of-Pocket Costs for Next Year</b>
+#                 <b>Your Estimated Yearly Out-of-Pocket Costs</b>
 #                 <br><br>
 #                 💰 <b>Plan around:</b> \$1,350<br>
 #                 📊 <b>Typical range:</b> \$520 – \$2,400<br>
@@ -4116,7 +4116,7 @@ plot_quantile_subgroup_predictions(
 #                 </details>
 #                 <br>
 #                 <b>About this estimate</b><br>
-#                 <span style="font-size:0.85em; color:#555;">This is a planning estimate of annual out-of-pocket costs for one adult, not a specific medical bill. It uses 2023 U.S. survey data, adjusted to current dollars. Premiums and over-the-counter costs are excluded. New diagnoses, accidents, hospital stays, or your insurance plan’s rules can make actual costs higher.</span>
+#                 <span style="font-size:0.85em; color:#555;">This is a planning estimate of yearly out-of-pocket costs for one adult, not a specific medical bill. It uses 2023 U.S. survey data, adjusted to current dollars. Premiums and over-the-counter costs are excluded. New diagnoses, accidents, hospital stays, or your insurance plan’s rules can make actual costs higher.</span>
 #             </td>
 #         </tr>
 #     </table>
