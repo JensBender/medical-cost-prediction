@@ -1,16 +1,9 @@
 """Prediction input validation for the UI and API."""
 
 from datetime import date
-from typing import Literal, Self
+from typing import Literal
 
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    Field,
-    PrivateAttr,
-    field_validator,
-    model_validator,
-)
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_core import PydanticKnownError
 
 
@@ -24,10 +17,8 @@ class PredictionInput(BaseModel):
 
     birth_year: int = Field(
         ...,
-        frozen=True,  # Keep the stored age consistent with its birth year.
         description="Birth year corresponding to an age of 18–125 at the end of the current year.",
     )
-    _age: int = PrivateAttr()  # Excluded from input validation.
     sex: Literal["female", "male"]
     insurance_status: Literal["any_private", "public_only", "uninsured"] = Field(
         description="If the person has both private and public insurance, choose any_private."
@@ -139,13 +130,7 @@ class PredictionInput(BaseModel):
             raise PydanticKnownError("greater_than_equal", {"ge": current_year - 125})
         return birth_year
 
-    @model_validator(mode="after")
-    def store_age(self) -> Self:
-        """Store the derived age (at end of current year) after all input fields pass validation."""
-        self._age = date.today().year - self.birth_year
-        return self
-
     @property
     def age(self) -> int:
-        """Expose _age as read-only prediction_input.age without storing a second copy."""
-        return self._age
+        """Age at the end of the current year, derived from the validated birth year."""
+        return date.today().year - self.birth_year

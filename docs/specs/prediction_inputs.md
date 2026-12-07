@@ -39,7 +39,7 @@ directly and must provide the inputs in the preprocessor format.
 ### Birth year
 
 - **Web form and API:** Require `birth_year` as a whole number.
-- **Input validation:** Calculates and stores
+- **Input validation:** Derives
   `age = current_year - birth_year`, the age on December 31 of the current
   year.
 - **Supported range:** The derived age must be 18–125 inclusive. Values
