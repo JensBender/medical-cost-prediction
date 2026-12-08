@@ -19,6 +19,10 @@ CSS = """
 with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
     gr.Markdown("# Medical Cost Planner")
 
+    # TODO: Once all inputs, the predict and reset buttons, and the results exist,
+    # decide the page layout (desktop vs. mobile priority, input/result arrangement)
+    # and revisit control types such as radios vs. dropdowns for ratings.
+
     with gr.Row():
         gr.Number(
             value="",  # Gradio 6.0.1 displays zero when value is None.
