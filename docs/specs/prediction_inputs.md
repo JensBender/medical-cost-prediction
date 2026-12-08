@@ -73,16 +73,20 @@ pipeline accepts either the string label or the numeric code.
 
 ## Input mapping
 
-Each input starts with whether it is required, its API field, and its
-preprocessor column, followed by the exact web form wording. This document
-is the source of truth for that wording. Change it here first, then in the
-code.
+Each input starts with a short list: status, the exact web form wording
+(label, and hint or placeholder if any), API field, and preprocessor column.
+This document is the source of truth for that wording. Change it here first,
+then in the code.
 
 ### Birth year
 
-**Required** · API field: `birth_year` · Preprocessor column: `AGE23X`
+- **Status:** Required
+- **Label:** “Year of birth”
+- **Placeholder:** “e.g. 1985”
+- **API field:** `birth_year`
+- **Preprocessor column:** `AGE23X`
 
-**Label:** “Year of birth” · **Placeholder:** “e.g. 1985”
+By layer:
 
 - **Web form and API:** Require a whole number.
 - **Input validation:** Derives `age = current_year - birth_year`, the age
@@ -96,9 +100,10 @@ age uses the current year.
 
 ### Sex
 
-**Required** · API field: `sex` · Preprocessor column: `SEX`
-
-**Label:** “Sex”
+- **Status:** Required
+- **Label:** “Sex”
+- **API field:** `sex`
+- **Preprocessor column:** `SEX`
 
 | Web form label | API value | Pipeline |
 | --- | --- | --- |
@@ -107,11 +112,12 @@ age uses the current year.
 
 ### Health insurance
 
-**Required** · API field: `insurance_status` · Preprocessor column: `INSCOV23`
-
-**Label:** “Health insurance” · **Hint:** “Private includes employer,
-marketplace, Medigap, and TRICARE plans. Public includes Medicare and
-Medicaid.”
+- **Status:** Required
+- **Label:** “Health insurance”
+- **Hint:** “Private includes employer, marketplace, Medigap, and TRICARE
+  plans. Public includes Medicare and Medicaid.”
+- **API field:** `insurance_status`
+- **Preprocessor column:** `INSCOV23`
 
 | Web form label | API value | Pipeline |
 | --- | --- | --- |
@@ -121,9 +127,10 @@ Medicaid.”
 
 ### Education
 
-**Required** · API field: `education` · Preprocessor column: `HIDEG`
-
-**Label:** “Education”
+- **Status:** Required
+- **Label:** “Education”
+- **API field:** `education`
+- **Preprocessor column:** `HIDEG`
 
 Education refers to the highest completed qualification.
 
@@ -144,13 +151,13 @@ category.
 
 ### Family size
 
-**Required** · API field: `family_size` · Preprocessor column: `FAMSZE23`
+- **Status:** Required
+- **Label:** “Family size”
+- **Hint:** “You, your spouse or partner, and relatives you live with.”
+- **API field:** `family_size`
+- **Preprocessor column:** `FAMSZE23`
 
-**Label:** “Family size” · **Hint:** “You, your spouse or partner, and
-relatives you live with.”
-
-Family size counts the person, their spouse or partner, and relatives
-living in the same home.
+By layer:
 
 - **Web form:** Offers 1–13 and “14 or more”, which sends `14`.
 - **API:** Requires a whole number.
@@ -160,9 +167,12 @@ living in the same home.
 
 ### State
 
-**Optional** · API field: `state` · Preprocessor column: `REGION23`
+- **Status:** Optional
+- **Label:** “State”
+- **API field:** `state`
+- **Preprocessor column:** `REGION23`
 
-**Label:** “State”
+By layer:
 
 - **Web form:** Offers the 50 states and DC by name. Typing filters the list.
 - **API:** Requires the two-letter USPS code, such as `"CA"` or `"DC"`.
@@ -174,16 +184,13 @@ living in the same home.
 
 ### Physical and mental health
 
-**Optional** · API fields: `physical_health`, `mental_health` ·
-Preprocessor columns: `RTHLTH31`, `MNHLTH31`
-
-**Labels:**
-
-- Physical health: “In general, compared to other people your age, would you
-  say your health is:”
-- Mental health: “In general, would you say your mental health is:”
-
-Physical health is rated as overall health compared with others the same age.
+- **Status:** Optional
+- **Labels:**
+  - Physical health: “In general, compared to other people your age, would
+    you say your health is:”
+  - Mental health: “In general, would you say your mental health is:”
+- **API fields:** `physical_health`, `mental_health`
+- **Preprocessor columns:** `RTHLTH31`, `MNHLTH31`
 
 | Web form label | API value | Pipeline |
 | --- | --- | --- |
