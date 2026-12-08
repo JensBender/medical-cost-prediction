@@ -9,6 +9,8 @@ from app.states import STATE_NAMES
 
 pytestmark = pytest.mark.unit
 
+OPTIONAL_FIELDS = ["state", "physical_health", "mental_health"]
+
 
 @pytest.fixture
 def current_year(monkeypatch):
@@ -217,6 +219,9 @@ def test_prediction_input_rejects_misspelled_required_field(current_year):
         pytest.param("education", "other", id="education_other"),
         pytest.param("state", "CA", id="state_california"),
         pytest.param("state", "DC", id="state_district_of_columbia"),
+        pytest.param("physical_health", "excellent", id="physical_health_best_rating"),
+        pytest.param("physical_health", "poor", id="physical_health_worst_rating"),
+        pytest.param("mental_health", "very_good", id="mental_health_middle_rating"),
     ],
 )
 def test_prediction_input_accepts_supported_category_values(
@@ -253,6 +258,9 @@ def test_prediction_input_accepts_supported_category_values(
         pytest.param("state", "California", id="state_full_name"),
         pytest.param("state", "PR", id="state_territory"),
         pytest.param("state", "south", id="state_region"),
+        pytest.param("physical_health", "", id="physical_health_empty_string"),
+        pytest.param("physical_health", "Very good", id="physical_health_ui_label"),
+        pytest.param("mental_health", 2, id="mental_health_pipeline_code"),
     ],
 )
 def test_prediction_input_rejects_invalid_category_values(
@@ -289,21 +297,24 @@ def test_prediction_input_rejects_missing_required_fields(
     assert errors[0]["type"] == "missing"
 
 
-@pytest.mark.parametrize(
-    "state_input",
-    [
-        pytest.param({}, id="omitted"),
-        pytest.param({"state": None}, id="explicit_none"),
-    ],
-)
-def test_prediction_input_sets_missing_state_to_none(
-    valid_prediction_input, state_input,
+def test_prediction_input_sets_omitted_optional_fields_to_none(valid_prediction_input):
+    # The valid input contains only required fields, so all optional fields are omitted.
+    validated_input = PredictionInput.model_validate(valid_prediction_input)
+
+    for field_name in OPTIONAL_FIELDS:
+        assert getattr(validated_input, field_name) is None
+
+
+@pytest.mark.parametrize("field_name", OPTIONAL_FIELDS)
+def test_prediction_input_accepts_none_for_optional_fields(
+    valid_prediction_input, field_name,
 ):
-    prediction_input = valid_prediction_input | state_input
+    prediction_input = valid_prediction_input.copy()
+    prediction_input[field_name] = None
 
     validated_input = PredictionInput.model_validate(prediction_input)
 
-    assert validated_input.state is None
+    assert getattr(validated_input, field_name) is None
 
 
 def test_state_codes_match_state_names():

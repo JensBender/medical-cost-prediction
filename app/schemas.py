@@ -58,8 +58,14 @@ class PredictionInput(BaseModel):
         default=None,
         description="Two-letter USPS code of the state of residence, such as CA or DC.",
     )
-    physical_health: HealthRating | None = None
-    mental_health: HealthRating | None = None
+    physical_health: HealthRating | None = Field(
+        default=None,
+        description="Self-rated overall health compared with others the same age.",
+    )
+    mental_health: HealthRating | None = Field(
+        default=None,
+        description="Self-rated mental health.",
+    )
     # TODO: Finalize the UI income ranges and how API callers should provide
     # family income, including how to map their input to these categories.
     family_income: Literal[

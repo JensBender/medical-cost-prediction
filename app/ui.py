@@ -74,6 +74,29 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
         interactive=True,
     )
 
+    health_ratings = [
+        ("Excellent", "excellent"),
+        ("Very good", "very_good"),
+        ("Good", "good"),
+        ("Fair", "fair"),
+        ("Poor", "poor"),
+    ]
+    with gr.Row():
+        gr.Radio(
+            health_ratings,
+            label="In general, compared to other people your age, would you say your health is:",
+            value=None,
+            min_width=280,
+            interactive=True,
+        )
+        gr.Radio(
+            health_ratings,
+            label="In general, would you say your mental health is:",
+            value=None,
+            min_width=280,
+            interactive=True,
+        )
+
 
 if __name__ == "__main__":
     # Keep Gradio's traffic dashboard off under our aggregate-only monitoring policy.
