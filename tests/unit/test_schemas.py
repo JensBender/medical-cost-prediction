@@ -248,6 +248,7 @@ def test_prediction_input_accepts_supported_category_values(
         pytest.param("education", "unknown_category", id="education_unknown_category"),
         pytest.param("education", "Bachelor's", id="education_pipeline_label"),
         pytest.param("education", 4, id="education_pipeline_code"),
+        pytest.param("state", "", id="state_empty_string"),
         pytest.param("state", "ca", id="state_wrong_case"),
         pytest.param("state", "California", id="state_full_name"),
         pytest.param("state", "PR", id="state_territory"),
@@ -295,7 +296,7 @@ def test_prediction_input_rejects_missing_required_fields(
         pytest.param({"state": None}, id="explicit_none"),
     ],
 )
-def test_prediction_input_leaves_missing_state_unanswered(
+def test_prediction_input_sets_missing_state_to_none(
     valid_prediction_input, state_input,
 ):
     prediction_input = valid_prediction_input | state_input
