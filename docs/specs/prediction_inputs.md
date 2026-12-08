@@ -5,7 +5,7 @@ preprocessor. It records input meanings, supported values, key conversions,
 and decisions that guide implementation and tests.
 
 > **Status:** In progress. The Pydantic input-validation schema exists and is
-> being refined. Web form controls, input conversions, and prediction service
+> being refined. Web form inputs, input conversions, and prediction service
 > mappings are at different stages of design and implementation.
 
 ## How the inputs fit together
@@ -36,41 +36,40 @@ directly and must provide the inputs in the preprocessor format.
 
 ## Input mapping
 
+Each input starts with whether it is required, its API field, and its
+preprocessor column. For categorical inputs, the UI handler and API clients
+supply one of the listed API values, and the prediction service maps it to
+the preprocessor column. The pipeline accepts either the string label or the
+numeric code.
+
 ### Birth year
 
-- **Web form and API:** Require `birth_year` as a whole number.
-- **Input validation:** Derives
-  `age = current_year - birth_year`, the age on December 31 of the current
-  year.
-- **Supported range:** The derived age must be 18–125 inclusive. Values
-  outside this range are rejected. The validation error identifies
-  `birth_year` as the field to correct.
-- **Preprocessor mapping:** The prediction service uses the validated age
-  for `AGE23X`, capped at 85 to match MEPS.
+**Required** · API field: `birth_year` · Preprocessor column: `AGE23X`
 
-For example, a validated age of 90 becomes `AGE23X = 85`.
+- **Web form and API:** Require a whole number.
+- **Input validation:** Derives `age = current_year - birth_year`, the age
+  on December 31 of the current year. Rejects birth years where this age
+  falls outside 18–125, and names `birth_year` as the field to correct.
+- **Prediction service:** Uses the validated age, capped at 85, the highest
+  age in the training data. For example, an age of 90 becomes `85`.
 
 See [Prediction Period](product_requirements.md#prediction-period) for why
 age uses the current year.
 
 ### Sex
 
-`sex` is required. The API and UI handler must supply one of the values
-listed below. The prediction service maps these values to `SEX`. The
-pipeline accepts either the string label or the numeric code.
+**Required** · API field: `sex` · Preprocessor column: `SEX`
 
-| Web form label | API and UI handler (`sex`) | Pipeline (`SEX`) |
+| Web form label | API value | Pipeline |
 | --- | --- | --- |
 | Male | `male` | `"Male"` or `1` |
 | Female | `female` | `"Female"` or `0` |
 
 ### Health insurance
 
-`insurance_status` is required. The API and UI handler must supply one of
-the values listed below. The prediction service maps these values to
-`INSCOV23`. The pipeline accepts either the string label or the numeric code.
+**Required** · API field: `insurance_status` · Preprocessor column: `INSCOV23`
 
-| Web form label | API and UI handler (`insurance_status`) | Pipeline (`INSCOV23`) |
+| Web form label | API value | Pipeline |
 | --- | --- | --- |
 | Private insurance (with or without public coverage) | `any_private` | `"Any Private"` or `1` |
 | Public insurance only | `public_only` | `"Public Only"` or `2` |
@@ -78,12 +77,11 @@ the values listed below. The prediction service maps these values to
 
 ### Education
 
-`education` is required and refers to the highest completed qualification.
-The API and UI handler must supply one of the values listed below. The
-prediction service maps these values to `HIDEG`. The pipeline accepts
-either the string label or the numeric code.
+**Required** · API field: `education` · Preprocessor column: `HIDEG`
 
-| Web form label | API and UI handler (`education`) | Pipeline (`HIDEG`) |
+Education refers to the highest completed qualification.
+
+| Web form label | API value | Pipeline |
 | --- | --- | --- |
 | No degree | `no_degree` | `"No Degree"` or `1` |
 | GED | `ged` | `"GED"` or `2` |
@@ -100,14 +98,16 @@ category.
 
 ### Family size
 
+**Required** · API field: `family_size` · Preprocessor column: `FAMSZE23`
+
 Family size counts the person, their spouse or partner, and relatives
 living in the same home.
 
 - **Web form:** Offers 1–13 and “14 or more”, which sends `14`.
-- **API:** Requires `family_size` as a whole number from 1 to 20. Values
-  outside this range are rejected.
-- **Preprocessor mapping:** The prediction service uses the validated family
-  size for `FAMSZE23`, capped at 14, the largest family in the training data.
+- **API:** Requires a whole number.
+- **Input validation:** Rejects values outside 1–20.
+- **Prediction service:** Uses the validated family size, capped at 14, the
+  largest family in the training data.
 
 ## Boolean and missing-value rules
 
@@ -127,9 +127,10 @@ Python `False` (JSON `false`) are valid. The schema rejects `"Very Good"`,
 ## Remaining inputs
 
 Each input below gets its own section under [Input mapping](#input-mapping)
-once it is decided and implemented. The notes come from earlier planning.
+once it is decided and implemented. All of them are optional. The notes come
+from earlier planning.
 
-| Input | Schema field | Preprocessor column | Notes |
+| Input | API field | Preprocessor column | Notes |
 | --- | --- | --- | --- |
 | State | `region` | `REGION23` | Offer all 50 states and DC. Map each to its [Census region](https://www2.census.gov/geo/pdfs/maps-data/maps/reference/us_regdiv.pdf): `northeast` 1, `midwest` 2, `south` 3, `west` 4. |
 | Physical and mental health | `physical_health`, `mental_health` | `RTHLTH31`, `MNHLTH31` | Excellent, Very good, Good, Fair, Poor → 1–5. |
