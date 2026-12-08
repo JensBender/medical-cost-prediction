@@ -1,9 +1,11 @@
 from datetime import date
+from typing import get_args
 
 import pytest
 from pydantic import ValidationError
 
-from app.schemas import PredictionInput
+from app.schemas import PredictionInput, StateCode
+from app.states import STATE_NAMES
 
 pytestmark = pytest.mark.unit
 
@@ -213,6 +215,8 @@ def test_prediction_input_rejects_misspelled_required_field(current_year):
         pytest.param("education", "masters_degree", id="education_masters_degree"),
         pytest.param("education", "doctorate", id="education_doctorate"),
         pytest.param("education", "other", id="education_other"),
+        pytest.param("state", "CA", id="state_california"),
+        pytest.param("state", "DC", id="state_district_of_columbia"),
     ],
 )
 def test_prediction_input_accepts_supported_category_values(
@@ -244,6 +248,10 @@ def test_prediction_input_accepts_supported_category_values(
         pytest.param("education", "unknown_category", id="education_unknown_category"),
         pytest.param("education", "Bachelor's", id="education_rejected_pipeline_label"),
         pytest.param("education", 4, id="education_rejected_pipeline_code"),
+        pytest.param("state", "ca", id="state_wrong_case"),
+        pytest.param("state", "California", id="state_full_name"),
+        pytest.param("state", "PR", id="state_territory"),
+        pytest.param("state", "south", id="state_rejected_region"),
     ],
 )
 def test_prediction_input_rejects_invalid_category_values(
@@ -278,3 +286,25 @@ def test_prediction_input_rejects_missing_required_fields(
     assert len(errors) == 1
     assert errors[0]["loc"] == (field_name,)
     assert errors[0]["type"] == "missing"
+
+
+@pytest.mark.parametrize(
+    "state_input",
+    [
+        pytest.param({}, id="omitted"),
+        pytest.param({"state": None}, id="explicit_none"),
+    ],
+)
+def test_prediction_input_leaves_missing_state_unanswered(
+    valid_prediction_input, state_input,
+):
+    prediction_input = valid_prediction_input | state_input
+
+    validated_input = PredictionInput.model_validate(prediction_input)
+
+    assert validated_input.state is None
+
+
+def test_state_codes_match_state_names():
+    # The schema and the web form must offer the same states.
+    assert get_args(StateCode) == tuple(STATE_NAMES)

@@ -1,8 +1,8 @@
 # =========================
 # Display Constants
 # =========================
-# This module contains constants and functions used exclusively for display, 
-# visualization, and UI purposes (notebooks, app frontend).
+# This module contains display labels and styles for model features, shared by
+# notebooks and the app. App-only labels, such as state names, live in app/.
 # These do NOT affect pipeline logic and are intentionally kept separate from
 # src/constants.py to avoid triggering unnecessary DVC pipeline reruns.
 

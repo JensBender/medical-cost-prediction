@@ -117,7 +117,7 @@ feature is included.
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **IN-01** | Birth year | Year of birth | `gr.Number` | Year of birth. The person must be aged 18–125 on December 31 of the current year. | `AGE23X` |
 | **IN-02** | Sex | Sex | `gr.Radio` | ["Male", "Female"] | `SEX` |
-| **IN-03** | State | State of residence | `gr.Dropdown` | ["Alabama", "Alaska", "Arizona", ...] (50 states + DC) | `REGION23` (Mapped from State) |
+| **IN-03** | State | State | `gr.Dropdown` | ["Alabama", "Alaska", "Arizona", ...] (50 states + DC) | `REGION23` (Mapped from State) |
 | **IN-04** | Marital status | Marital status | `gr.Dropdown` | ["Married", "Widowed", "Divorced", "Separated", "Never married"] | `MARRY31X_GRP` |
 | **IN-04b** | Recent life transition | Ask about recent changes in marital status or employment. Exact wording and time period to decide. | To decide | Optional. Yes if either kind of change applies. | `RECENT_LIFE_TRANSITION` |
 | **IN-05a** | Family size | Family size | `gr.Dropdown` | 1–13, 14 or more | `FAMSZE23` |

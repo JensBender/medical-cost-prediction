@@ -406,8 +406,8 @@ The appendix zooms in on [contributions by category](#shap-contributions-by-cate
 │
 ├── src/                               # Shared project modules
 │   ├── constants.py                   # Feature lists
-│   ├── data.py                        # Shared data-loading helpers
-│   ├── display.py                     # Notebook and UI display labels/styles
+│   ├── data.py                        # Data-loading helpers
+│   ├── display.py                     # Display labels/styles shared by notebooks and app
 │   ├── explainability.py              # SHAP explanation functions
 │   ├── modeling.py                    # Core model training and evaluation functions
 │   ├── params.py                      # Hyperparameter search configuration
@@ -416,7 +416,10 @@ The appendix zooms in on [contributions by category](#shap-contributions-by-cate
 │   ├── stats.py                       # Weighted statistics and stratification helpers
 │   └── transformers.py                # Custom scikit-learn transformers
 │
-├── app/                               # App data artifacts; web application planned
+├── app/                               # Web app (API planned)
+│   ├── schemas.py                     # Prediction input validation
+│   ├── ui.py                          # Gradio web form
+│   ├── states.py                      # State names (app-only)
 │   └── data/
 │       ├── cost_benchmarks.json       # Cost comparison for app users
 │       ├── medical_inflation.json     # Medical-cost inflation adjustment

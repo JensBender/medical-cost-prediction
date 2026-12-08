@@ -143,6 +143,18 @@ living in the same home.
 - **Prediction service:** Uses the validated family size, capped at 14, the
   largest family in the training data.
 
+### State
+
+**Optional** · API field: `state` · Preprocessor column: `REGION23`
+
+- **Web form:** Offers the 50 states and DC by name. Typing filters the list.
+- **API:** Requires the two-letter USPS code, such as `"CA"` or `"DC"`.
+- **Input validation:** Rejects other values, including territories such as
+  `"PR"`, which the training data does not cover.
+- **Prediction service:** Maps the state to its
+  [Census region](https://www2.census.gov/geo/pdfs/maps-data/maps/reference/us_regdiv.pdf):
+  `northeast` → `1`, `midwest` → `2`, `south` → `3`, `west` → `4`.
+
 ## Remaining inputs
 
 Each input below gets its own section under [Input mapping](#input-mapping)
@@ -151,7 +163,6 @@ from earlier planning.
 
 | Input | API field | Preprocessor column | Notes |
 | --- | --- | --- | --- |
-| State | `region` | `REGION23` | Offer all 50 states and DC. Map each to its [Census region](https://www2.census.gov/geo/pdfs/maps-data/maps/reference/us_regdiv.pdf): `northeast` 1, `midwest` 2, `south` 3, `west` 4. |
 | Physical and mental health | `physical_health`, `mental_health` | `RTHLTH31`, `MNHLTH31` | Excellent, Very good, Good, Fair, Poor → 1–5. |
 | Family income | `family_income` | `POVCAT23` | Dollar ranges by family size → share of the poverty line: under 100%, 100–125%, 125–200%, 200–400%, 400%+ → 1–5. The [draft ranges](technical_specifications.md#draft-family-income-ranges) have a gap ($18,100 / $18,200). Clear the selected range when family size changes. |
 | Marital status | `marital_status` | `MARRY31X_GRP` | Married, Widowed, Divorced, Separated, Never married → 1–5. |

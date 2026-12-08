@@ -8,6 +8,15 @@ from pydantic_core import PydanticKnownError
 
 
 HealthRating = Literal["excellent", "very_good", "good", "fair", "poor"]
+# USPS codes for the 50 states and DC. Must match app/states.py.
+StateCode = Literal[
+    "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL",
+    "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME",
+    "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH",
+    "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI",
+    "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI",
+    "WY",
+]
 
 
 class PredictionInput(BaseModel):
@@ -45,7 +54,10 @@ class PredictionInput(BaseModel):
         description="Highest completed qualification. Doctorate includes PhD, MD, and JD."
     )
 
-    region: Literal["northeast", "midwest", "south", "west"] | None = None
+    state: StateCode | None = Field(
+        default=None,
+        description="Two-letter USPS code of the state of residence, such as CA or DC.",
+    )
     physical_health: HealthRating | None = None
     mental_health: HealthRating | None = None
     # TODO: Finalize the UI income ranges and how API callers should provide

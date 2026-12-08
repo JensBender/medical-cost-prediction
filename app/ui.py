@@ -1,7 +1,9 @@
 # Run from the project root: ./.venv-app/Scripts/python -m app.ui
-# For reload mode, run ./.venv-app/Scripts/gradio app/ui.py --demo-name app
+# For reload mode, run PYTHONPATH=. ./.venv-app/Scripts/gradio app/ui.py --demo-name app
 
 import gradio as gr
+
+from app.states import STATE_NAMES
 
 
 # Opt out of sending Gradio usage telemetry.
@@ -61,6 +63,13 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
             ("Other", "other"),
         ],
         label="Education",
+        value=None,
+        interactive=True,
+    )
+
+    gr.Dropdown(
+        [(name, code) for code, name in STATE_NAMES.items()],
+        label="State",
         value=None,
         interactive=True,
     )
