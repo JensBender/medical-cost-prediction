@@ -34,13 +34,47 @@ postprocessing.
 [Direct Python callers](#direct-python-inputs) call the core model inference
 directly and must provide the inputs in the preprocessor format.
 
+## Shared rules
+
+These rules apply to every input.
+
+### Strict input validation
+
+Input validation accepts only exact values and rejects unknown fields.
+
+- **Categories:** Exact API values, such as `"very_good"`. Rejects
+  `"Very Good"`.
+- **Numbers:** Whole numbers, such as family size `2`. Rejects `"2"`, `2.0`,
+  and `true`.
+- **Yes/no answers:** Booleans, such as `false`. Rejects `"false"` and `0`.
+
+### Categorical answers
+
+The UI handler and API clients supply one of the API values listed for each
+input. The prediction service maps it to the preprocessor column. The
+pipeline accepts either the string label or the numeric code.
+
+### Yes/no answers
+
+- **Web form:** The UI handler supplies Python `True` for Yes and `False` for
+  No.
+- **API:** Clients send JSON `true` and `false`.
+- **Prediction service:** Maps `True` to `1` and `False` to `0`.
+
+### Missing answers
+
+- **Web form:** The UI handler supplies `None` for a blank answer.
+- **API:** An omitted optional field defaults to `None`. JSON `null` also
+  becomes `None`.
+- **Input validation:** Rejects a request if a required field is missing or
+  `None`.
+- **Prediction service:** Converts `None` to `numpy.nan`, and the
+  preprocessor fills in the value.
+
 ## Input mapping
 
 Each input starts with whether it is required, its API field, and its
-preprocessor column. For categorical inputs, the UI handler and API clients
-supply one of the listed API values, and the prediction service maps it to
-the preprocessor column. The pipeline accepts either the string label or the
-numeric code.
+preprocessor column.
 
 ### Birth year
 
@@ -109,21 +143,6 @@ living in the same home.
 - **Prediction service:** Uses the validated family size, capped at 14, the
   largest family in the training data.
 
-## Boolean and missing-value rules
-
-For yes/no questions, the UI handler supplies Python `True` for Yes and
-`False` for No. API callers send JSON `true` and `false`. The prediction
-service maps `True` to `1` and `False` to `0` for all Boolean fields.
-
-Required fields must always be answered. The schema rejects a request if a
-required field is missing or `None` (JSON `null`). Optional fields can be left
-blank, and the preprocessor fills in the gap.
-
-Use exact category values, integer birth years and family sizes, and
-Booleans for yes/no answers. For example, `"very_good"`, family size `2`, and
-Python `False` (JSON `false`) are valid. The schema rejects `"Very Good"`,
-`"2"`, and `"false"`, as well as unknown fields.
-
 ## Remaining inputs
 
 Each input below gets its own section under [Input mapping](#input-mapping)
@@ -160,8 +179,3 @@ accepts `2`, `"Midwest"`, or `"midwest"`.
 See [`CATEGORY_LABELS_PIPELINE`](../../src/constants.py) for the label mappings.
 
 Physical health, mental health, and family income take numerical labels only.
-
-For both UI and API requests, missing optional fields default to Python
-`None`. An explicit Python `None` or JSON `null` also becomes `None` in the
-validated request. The planned prediction service converts `None` to
-`numpy.nan` so the preprocessor can fill in the value.
