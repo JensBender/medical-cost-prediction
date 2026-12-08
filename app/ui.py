@@ -6,6 +6,15 @@ import gradio as gr
 from app.states import STATE_NAMES
 
 
+# Stack radio options vertically so a wrapped row cannot obscure their order.
+CSS = """
+.stacked-radio .wrap {
+    flex-direction: column;
+    align-items: flex-start;
+}
+"""
+
+
 # Opt out of sending Gradio usage telemetry.
 with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
     gr.Markdown("# Medical Cost Planner")
@@ -87,6 +96,7 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
             label="In general, compared to other people your age, would you say your health is:",
             value=None,
             min_width=280,
+            elem_classes="stacked-radio",
             interactive=True,
         )
         gr.Radio(
@@ -94,10 +104,11 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
             label="In general, would you say your mental health is:",
             value=None,
             min_width=280,
+            elem_classes="stacked-radio",
             interactive=True,
         )
 
 
 if __name__ == "__main__":
     # Keep Gradio's traffic dashboard off under our aggregate-only monitoring policy.
-    app.launch(server_name="127.0.0.1", share=False, enable_monitoring=False)
+    app.launch(server_name="127.0.0.1", share=False, enable_monitoring=False, css=CSS)
