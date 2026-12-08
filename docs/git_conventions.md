@@ -52,6 +52,7 @@ footer:
   - `readme`: README.md file.
   - `prd`: Product Requirements Document.
   - `tech-spec`: Technical Specifications Document.
+  - `input-spec`: Prediction Inputs Specification.
 - **Subject**: A concise description of the change (maximum 50 characters).
 
 **The Body** (optional)
