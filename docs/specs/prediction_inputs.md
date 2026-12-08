@@ -74,11 +74,15 @@ pipeline accepts either the string label or the numeric code.
 ## Input mapping
 
 Each input starts with whether it is required, its API field, and its
-preprocessor column.
+preprocessor column, followed by the exact web form wording. This document
+is the source of truth for that wording. Change it here first, then in the
+code.
 
 ### Birth year
 
 **Required** · API field: `birth_year` · Preprocessor column: `AGE23X`
+
+**Label:** “Year of birth” · **Placeholder:** “e.g. 1985”
 
 - **Web form and API:** Require a whole number.
 - **Input validation:** Derives `age = current_year - birth_year`, the age
@@ -94,6 +98,8 @@ age uses the current year.
 
 **Required** · API field: `sex` · Preprocessor column: `SEX`
 
+**Label:** “Sex”
+
 | Web form label | API value | Pipeline |
 | --- | --- | --- |
 | Male | `male` | `"Male"` or `1` |
@@ -102,6 +108,10 @@ age uses the current year.
 ### Health insurance
 
 **Required** · API field: `insurance_status` · Preprocessor column: `INSCOV23`
+
+**Label:** “Health insurance” · **Hint:** “Private includes employer,
+marketplace, Medigap, and TRICARE plans. Public includes Medicare and
+Medicaid.”
 
 | Web form label | API value | Pipeline |
 | --- | --- | --- |
@@ -112,6 +122,8 @@ age uses the current year.
 ### Education
 
 **Required** · API field: `education` · Preprocessor column: `HIDEG`
+
+**Label:** “Education”
 
 Education refers to the highest completed qualification.
 
@@ -134,6 +146,9 @@ category.
 
 **Required** · API field: `family_size` · Preprocessor column: `FAMSZE23`
 
+**Label:** “Family size” · **Hint:** “You, your spouse or partner, and
+relatives you live with.”
+
 Family size counts the person, their spouse or partner, and relatives
 living in the same home.
 
@@ -147,6 +162,8 @@ living in the same home.
 
 **Optional** · API field: `state` · Preprocessor column: `REGION23`
 
+**Label:** “State”
+
 - **Web form:** Offers the 50 states and DC by name. Typing filters the list.
 - **API:** Requires the two-letter USPS code, such as `"CA"` or `"DC"`.
 - **Input validation:** Rejects other values, including territories such as
@@ -154,6 +171,30 @@ living in the same home.
 - **Prediction service:** Maps the state to its
   [Census region](https://www2.census.gov/geo/pdfs/maps-data/maps/reference/us_regdiv.pdf):
   `northeast` → `1`, `midwest` → `2`, `south` → `3`, `west` → `4`.
+
+### Physical and mental health
+
+**Optional** · API fields: `physical_health`, `mental_health` ·
+Preprocessor columns: `RTHLTH31`, `MNHLTH31`
+
+**Labels:**
+
+- Physical health: “In general, compared to other people your age, would you
+  say your health is:”
+- Mental health: “In general, would you say your mental health is:”
+
+Physical health is rated as overall health compared with others the same age.
+
+| Web form label | API value | Pipeline |
+| --- | --- | --- |
+| Excellent | `excellent` | `1` |
+| Very good | `very_good` | `2` |
+| Good | `good` | `3` |
+| Fair | `fair` | `4` |
+| Poor | `poor` | `5` |
+
+The pipeline treats these columns as numerical features, so it accepts only
+the numeric codes.
 
 ## Remaining inputs
 
@@ -163,15 +204,14 @@ from earlier planning.
 
 | Input | API field | Preprocessor column | Notes |
 | --- | --- | --- | --- |
-| Physical and mental health | `physical_health`, `mental_health` | `RTHLTH31`, `MNHLTH31` | Excellent, Very good, Good, Fair, Poor → 1–5. |
-| Family income | `family_income` | `POVCAT23` | Dollar ranges by family size → share of the poverty line: under 100%, 100–125%, 125–200%, 200–400%, 400%+ → 1–5. The [draft ranges](technical_specifications.md#draft-family-income-ranges) have a gap ($18,100 / $18,200). Clear the selected range when family size changes. |
-| Marital status | `marital_status` | `MARRY31X_GRP` | Married, Widowed, Divorced, Separated, Never married → 1–5. |
-| Employment status | `employment_status` | `EMPST31_GRP` | `employed` 1, `not_employed` 0. Training counts “job to return to” as not employed. |
+| Family income | `family_income` | `POVCAT23` | Draft question: “What is your family's total yearly income from all sources?” Dollar ranges by family size → share of the poverty line: under 100%, 100–125%, 125–200%, 200–400%, 400%+ → 1–5. The [draft ranges](technical_specifications.md#draft-family-income-ranges) have a gap ($18,100 / $18,200). Clear the selected range when family size changes. |
+| Marital status | `marital_status` | `MARRY31X_GRP` | Draft label: “Marital status”. Married, Widowed, Divorced, Separated, Never married → 1–5. |
+| Employment status | `employment_status` | `EMPST31_GRP` | Draft question: “What is your current employment status?” Options: Employed, Not employed. `employed` 1, `not_employed` 0. Training counts “job to return to” as not employed. |
 | Recent life transition | `recent_life_transition` | `RECENT_LIFE_TRANSITION` | Marital or job change. Wording and look-back period open. |
-| Usual source of care | `usual_source_of_care` | `HAVEUS42` | Yes/no. |
-| Current cigarette smoking | `smoker` | `ADSMOK42` | Yes/no. |
-| Conditions checklist | `hypertension`, `high_cholesterol`, `diabetes`, `coronary_heart_disease`, `stroke`, `cancer`, `arthritis`, `asthma` | `HIBPDX`, `CHOLDX`, `DIABDX_M18`, `CHDDX`, `STRKDX`, `CANCERDX`, `ARTHDX`, `ASTHDX` | Ever diagnosed by a doctor or other health professional. Decide how an empty checklist is handled. |
-| Limitations and symptoms checklist | `receives_personal_care_help`, `receives_daily_tasks_help`, `walking_limitation`, `cognitive_limitation`, `joint_pain` | `ADLHLP31`, `IADLHP31`, `WLKLIM31`, `COGLIM31`, `JTPAIN31_M18` | Help includes supervision. Joint symptoms are in the past 12 months. Align the walking and cognitive wording with the schema. |
+| Usual source of care | `usual_source_of_care` | `HAVEUS42` | Draft question: “Is there a particular doctor's office, clinic, health center, or other place you usually go if you are sick or need medical advice?” Yes/no. |
+| Current cigarette smoking | `smoker` | `ADSMOK42` | Draft question: “Do you currently smoke?” Yes/no. |
+| Conditions checklist | `hypertension`, `high_cholesterol`, `diabetes`, `coronary_heart_disease`, `stroke`, `cancer`, `arthritis`, `asthma` | `HIBPDX`, `CHOLDX`, `DIABDX_M18`, `CHDDX`, `STRKDX`, `CANCERDX`, `ARTHDX`, `ASTHDX` | Draft question: “Have you ever been told by a doctor or other health professional that you:” (1) have hypertension, also called high blood pressure, (2) have high cholesterol, (3) have diabetes or sugar diabetes, (4) have coronary heart disease, (5) had a stroke, (6) had cancer or a malignancy of any kind, (7) have arthritis, (8) have asthma. Decide how an empty checklist is handled. |
+| Limitations and symptoms checklist | `receives_personal_care_help`, `receives_daily_tasks_help`, `walking_limitation`, `cognitive_limitation`, `joint_pain` | `ADLHLP31`, `IADLHP31`, `WLKLIM31`, `COGLIM31`, `JTPAIN31_M18` | Draft question: “Do any of the following apply to you?” (1) I receive help or supervision with personal care such as bathing, dressing, or getting around the house, (2) I receive help or supervision with using the telephone, paying bills, taking medications, preparing light meals, doing laundry, or going shopping, (3) I have serious difficulty walking or climbing stairs, (4) I have serious difficulty concentrating, remembering, or making decisions, (5) During the past 12 months, I had pain, aching, stiffness, or swelling in or around a joint. Align the walking and cognitive wording with the schema. |
 
 ## Direct Python inputs
 

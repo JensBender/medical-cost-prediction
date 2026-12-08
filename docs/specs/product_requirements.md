@@ -106,39 +106,40 @@ The UI must be a simple form on a single page. A multi-select checklist (e.g., c
 
 Plan one optional question that covers both marital and employment changes.
 
-See the [prediction inputs specification](prediction_inputs.md) for supported
-inputs, value ranges, and conversions across the web UI, API, and preprocessor. The
+See the [prediction inputs specification](prediction_inputs.md) for the exact
+web form wording, supported values, and conversions across the web UI, API,
+and preprocessor. The
 [candidate features document](technical_specifications.md#candidate-features)
 and [feature research](../research/candidate_features.md) explain why each
 feature is included.
 
 **Single-Selection Interactions** (14 UI interactions)
-| ID | UI Label | UI Question | UI Element | Value Range | MEPS Variable |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **IN-01** | Birth year | Year of birth | `gr.Number` | Year of birth. The person must be aged 18–125 on December 31 of the current year. | `AGE23X` |
-| **IN-02** | Sex | Sex | `gr.Radio` | ["Male", "Female"] | `SEX` |
-| **IN-03** | State | State | `gr.Dropdown` | ["Alabama", "Alaska", "Arizona", ...] (50 states + DC) | `REGION23` (Mapped from State) |
-| **IN-04** | Marital status | Marital status | `gr.Dropdown` | ["Married", "Widowed", "Divorced", "Separated", "Never married"] | `MARRY31X_GRP` |
-| **IN-04b** | Recent life transition | Ask about recent changes in marital status or employment. Exact wording and time period to decide. | To decide | Optional. Yes if either kind of change applies. | `RECENT_LIFE_TRANSITION` |
-| **IN-05a** | Family size | Family size | `gr.Dropdown` | 1–13, 14 or more | `FAMSZE23` |
-| **IN-05b** | Family income | What is your family's total yearly income from all sources? | `gr.Dropdown` | Dynamic ranges based on family size (IN-05a). Map to 2023 family-income categories relative to the poverty line. | `POVCAT23` |
-| **IN-06** | Education | Education | `gr.Dropdown` | ["No degree", "GED", "High school diploma", "Associate's degree", "Bachelor's degree", "Master's degree", "Doctorate or professional degree (MD, JD, etc.)", "Other"] | `HIDEG` |
-| **IN-07** | Employment status | What is your current employment status? | `gr.Dropdown` | ["Employed", "Not employed"] | `EMPST31_GRP` |
-| **IN-08** | Health insurance | Health insurance | `gr.Dropdown` | ["Private insurance (with or without public coverage)", "Public insurance only", "No health insurance"] | `INSCOV23` |
-| **IN-09** | Physical health | Compared with others your age, how would you rate your overall health? | `gr.Radio` | ["Excellent", "Very good", "Good", "Fair", "Poor"] | `RTHLTH31` |
-| **IN-10** | Mental health | In general, how would you rate your mental health? | `gr.Radio` | ["Excellent", "Very good", "Good", "Fair", "Poor"] | `MNHLTH31` |
-| **IN-11** | Usual source of care | Is there a particular doctor's office, clinic, health center, or other place you usually go if you are sick or need medical advice? | `gr.Radio` | ["Yes", "No"] | `HAVEUS42` |
-| **IN-12** | Smoker | Do you currently smoke? | `gr.Radio` | ["Yes", "No"] | `ADSMOK42` |
+| ID | Input | UI Element | MEPS Variable |
+| :--- | :--- | :--- | :--- |
+| **IN-01** | Birth year | `gr.Number` | `AGE23X` |
+| **IN-02** | Sex | `gr.Radio` | `SEX` |
+| **IN-03** | State | `gr.Dropdown` | `REGION23` (Mapped from State) |
+| **IN-04** | Marital status | `gr.Dropdown` | `MARRY31X_GRP` |
+| **IN-04b** | Recent life transition | To decide | `RECENT_LIFE_TRANSITION` |
+| **IN-05a** | Family size | `gr.Dropdown` | `FAMSZE23` |
+| **IN-05b** | Family income | `gr.Dropdown` | `POVCAT23` |
+| **IN-06** | Education | `gr.Dropdown` | `HIDEG` |
+| **IN-07** | Employment status | `gr.Dropdown` | `EMPST31_GRP` |
+| **IN-08** | Health insurance | `gr.Dropdown` | `INSCOV23` |
+| **IN-09** | Physical health | `gr.Radio` | `RTHLTH31` |
+| **IN-10** | Mental health | `gr.Radio` | `MNHLTH31` |
+| **IN-11** | Usual source of care | `gr.Radio` | `HAVEUS42` |
+| **IN-12** | Smoker | `gr.Radio` | `ADSMOK42` |
 
 **Multi-Selection Interactions** (2 UI interactions, 13 inputs)
 
 Users can skip either checklist. Whether to offer a **None of these** choice
 is still open.
 
-| ID | UI Label | UI Question | UI Element | Options | MEPS Variables |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **IN-13** | Chronic conditions checklist (8 inputs) | Have you ever been told by a doctor or other health professional that you: | `gr.CheckboxGroup` | (1) have hypertension, also called high blood pressure, (2) have high cholesterol, (3) have diabetes or sugar diabetes, (4) have coronary heart disease, (5) had a stroke, (6) had cancer or a malignancy of any kind, (7) have arthritis, (8) have asthma | `HIBPDX`, `CHOLDX`, `DIABDX_M18`, `CHDDX`, `STRKDX`, `CANCERDX`, `ARTHDX`, `ASTHDX` |
-| **IN-14** | Limitations and symptoms checklist (5 inputs) | Do any of the following apply to you? | `gr.CheckboxGroup` | (1) I receive help or supervision with personal care such as bathing, dressing, or getting around the house, (2) I receive help or supervision with using the telephone, paying bills, taking medications, preparing light meals, doing laundry, or going shopping, (3) I have serious difficulty walking or climbing stairs, (4) I have serious difficulty concentrating, remembering, or making decisions, (5) During the past 12 months, I had pain, aching, stiffness, or swelling in or around a joint | `ADLHLP31`, `IADLHP31`, `WLKLIM31`, `COGLIM31`, `JTPAIN31_M18` |
+| ID | Input | UI Element | MEPS Variables |
+| :--- | :--- | :--- | :--- |
+| **IN-13** | Chronic conditions checklist (8 inputs): high blood pressure, high cholesterol, diabetes, coronary heart disease, stroke, cancer, arthritis, asthma | `gr.CheckboxGroup` | `HIBPDX`, `CHOLDX`, `DIABDX_M18`, `CHDDX`, `STRKDX`, `CANCERDX`, `ARTHDX`, `ASTHDX` |
+| **IN-14** | Limitations and symptoms checklist (5 inputs): help with personal care, help with daily tasks, walking limitation, cognitive limitation, joint pain | `gr.CheckboxGroup` | `ADLHLP31`, `IADLHP31`, `WLKLIM31`, `COGLIM31`, `JTPAIN31_M18` |
 
 
 ### Prediction Engine

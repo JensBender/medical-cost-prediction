@@ -149,8 +149,8 @@ The following MEPS variables were selected for the model. All candidates satisfy
 | :--- | :--- | :--- | :--- | :--- |
 | **ADL Help** | `ADLHLP31` | Binary (Int) | Needs help with personal care (bathing, dressing). | ⚠️ High-cost functional indicator. |
 | **IADL Help** | `IADLHP31` | Binary (Int) | Needs help with bills, meds, shopping, etc. | ⚠️ Signals high-cost care requirements. |
-| **Walking Limit** | `WLKLIM31` | Binary (Int) | Difficulty walking or climbing stairs. | ⚠️ Captures mobility impairment. |
-| **Cognitive Limit** | `COGLIM31` | Binary (Int) | Confusion or memory loss. | ⚠️ Correlates with specialized care needs. |
+| **Walking Limitation** | `WLKLIM31` | Binary (Int) | Difficulty walking or climbing stairs. | ⚠️ Captures mobility impairment. |
+| **Cognitive Limitation** | `COGLIM31` | Binary (Int) | Confusion or memory loss. | ⚠️ Correlates with specialized care needs. |
 | **Joint Pain** | `JTPAIN31_M18` | Binary (Int) | Joint pain/stiffness in past 12 months. | ⚠️ Captures undiagnosed musculoskeletal issues. |
 
 **Chronic Conditions** *("Ever diagnosed" — stable over time)*
