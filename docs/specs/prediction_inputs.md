@@ -73,27 +73,28 @@ pipeline accepts either the string label or the numeric code.
 
 ## Input mapping
 
-Each input starts with a short list: status, the exact web form wording
-(label, and hint or placeholder if any), API field, and preprocessor column.
-This document is the source of truth for that wording. Change it here first,
-then in the code.
+Each input is described by a list in data-flow order: whether it is required
+or optional, the exact web form wording (label, and hint or placeholder if
+any), web form behavior, API field, input validation, and preprocessor column.
+Web form behavior and input validation appear only when the input has rules
+beyond the [shared rules](#shared-rules). Categorical inputs add a table of
+their values.
+
+This document is the source of truth for the web form wording. Change it here
+first, then in the code.
 
 ### Birth year
 
 - **Status:** Required
 - **Label:** “Year of birth”
 - **Placeholder:** “e.g. 1985”
-- **API field:** `birth_year`
-- **Preprocessor column:** `AGE23X`
-
-By layer:
-
-- **Web form and API:** Require a whole number.
+- **API field:** `birth_year`, a whole number.
 - **Input validation:** Derives `age = current_year - birth_year`, the age
   on December 31 of the current year. Rejects birth years where this age
   falls outside 18–125, and names `birth_year` as the field to correct.
-- **Prediction service:** Uses the validated age, capped at 85, the highest
-  age in the training data. For example, an age of 90 becomes `85`.
+- **Preprocessor column:** `AGE23X`. The prediction service uses the
+  validated age, capped at 85, the highest age in the training data. For
+  example, an age of 90 becomes `85`.
 
 See [Prediction Period](product_requirements.md#prediction-period) for why
 age uses the current year.
@@ -154,31 +155,22 @@ category.
 - **Status:** Required
 - **Label:** “Family size”
 - **Hint:** “You, your spouse or partner, and relatives you live with.”
-- **API field:** `family_size`
-- **Preprocessor column:** `FAMSZE23`
-
-By layer:
-
 - **Web form:** Offers 1–13 and “14 or more”, which sends `14`.
-- **API:** Requires a whole number.
+- **API field:** `family_size`, a whole number.
 - **Input validation:** Rejects values outside 1–20.
-- **Prediction service:** Uses the validated family size, capped at 14, the
-  largest family in the training data.
+- **Preprocessor column:** `FAMSZE23`. The prediction service caps the value
+  at 14, the largest family in the training data.
 
 ### State
 
 - **Status:** Optional
 - **Label:** “State”
-- **API field:** `state`
-- **Preprocessor column:** `REGION23`
-
-By layer:
-
 - **Web form:** Offers the 50 states and DC by name. Typing filters the list.
-- **API:** Requires the two-letter USPS code, such as `"CA"` or `"DC"`.
+- **API field:** `state`, a two-letter USPS code such as `"CA"` or `"DC"`.
 - **Input validation:** Rejects other values, including territories such as
   `"PR"`, which the training data does not cover.
-- **Prediction service:** Maps the state to its
+- **Preprocessor column:** `REGION23`. The prediction service maps each state
+  to its
   [Census region](https://www2.census.gov/geo/pdfs/maps-data/maps/reference/us_regdiv.pdf):
   `northeast` → `1`, `midwest` → `2`, `south` → `3`, `west` → `4`.
 
