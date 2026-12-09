@@ -73,7 +73,7 @@ class PredictionInput(BaseModel):
     ] | None = None
     marital_status: Literal[
         "married", "widowed", "divorced", "separated", "never_married"
-    ] | None = None
+    ] | None = Field(default=None, description="Current marital status.")
     employment_status: Literal["employed", "not_employed"] | None = None
     recent_life_transition: bool | None = None
     usual_source_of_care: bool | None = None

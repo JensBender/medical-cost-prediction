@@ -87,6 +87,19 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
         interactive=True,
     )
 
+    gr.Dropdown(
+        [
+            ("Married", "married"),
+            ("Widowed", "widowed"),
+            ("Divorced", "divorced"),
+            ("Separated", "separated"),
+            ("Never married", "never_married"),
+        ],
+        label="Marital status",
+        value=None,
+        interactive=True,
+    )
+
     health_ratings = [
         ("Excellent", "excellent"),
         ("Very good", "very_good"),
