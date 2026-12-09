@@ -228,6 +228,20 @@ The training data counts people temporarily away from a job (0.5% of adults)
 or employed only earlier in the reference period (1.1%) as not employed. The
 web form does not ask about these cases.
 
+### Usual source of care
+
+- **Status:** Optional
+- **Label:** “Is there a particular doctor's office, clinic, health center, or
+  other place that you usually go to if you are sick or need advice about your
+  health?”
+- **API field:** `usual_source_of_care`
+- **Preprocessor column:** `HAVEUS42`
+
+| Web form label | API value | Pipeline |
+| --- | --- | --- |
+| Yes | `true` | `"Yes"` or `1` |
+| No | `false` | `"No"` or `0` |
+
 ## Remaining inputs
 
 Each input below gets its own section under [Input mapping](#input-mapping)
@@ -238,7 +252,6 @@ from earlier planning.
 | --- | --- | --- | --- |
 | Family income | `family_income` | `POVCAT23` | Draft question: “What is your family's total yearly income from all sources?” Dollar ranges by family size → share of the poverty line: under 100%, 100–125%, 125–200%, 200–400%, 400%+ → 1–5. The [draft ranges](technical_specifications.md#draft-family-income-ranges) have a gap ($18,100 / $18,200). Clear the selected range when family size changes. |
 | Recent life transition | `recent_life_transition` | `RECENT_LIFE_TRANSITION` | Marital or job change. Wording and look-back period open. |
-| Usual source of care | `usual_source_of_care` | `HAVEUS42` | Draft question: “Is there a particular doctor's office, clinic, health center, or other place you usually go if you are sick or need medical advice?” Yes/no. |
 | Current cigarette smoking | `smoker` | `ADSMOK42` | Draft question: “Do you currently smoke?” Yes/no. |
 | Conditions checklist | `hypertension`, `high_cholesterol`, `diabetes`, `coronary_heart_disease`, `stroke`, `cancer`, `arthritis`, `asthma` | `HIBPDX`, `CHOLDX`, `DIABDX_M18`, `CHDDX`, `STRKDX`, `CANCERDX`, `ARTHDX`, `ASTHDX` | Draft question: “Have you ever been told by a doctor or other health professional that you:” (1) have hypertension, also called high blood pressure, (2) have high cholesterol, (3) have diabetes or sugar diabetes, (4) have coronary heart disease, (5) had a stroke, (6) had cancer or a malignancy of any kind, (7) have arthritis, (8) have asthma. Decide how an empty checklist is handled. |
 | Limitations and symptoms checklist | `receives_personal_care_help`, `receives_daily_tasks_help`, `walking_limitation`, `cognitive_limitation`, `joint_pain` | `ADLHLP31`, `IADLHP31`, `WLKLIM31`, `COGLIM31`, `JTPAIN31_M18` | Draft question: “Do any of the following apply to you?” (1) I receive help or supervision with personal care such as bathing, dressing, or getting around the house, (2) I receive help or supervision with using the telephone, paying bills, taking medications, preparing light meals, doing laundry, or going shopping, (3) I have serious difficulty walking or climbing stairs, (4) I have serious difficulty concentrating, remembering, or making decisions, (5) During the past 12 months, I had pain, aching, stiffness, or swelling in or around a joint. Align the walking and cognitive wording with the schema. |

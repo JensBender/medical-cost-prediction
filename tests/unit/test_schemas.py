@@ -10,8 +10,14 @@ from app.states import STATE_NAMES
 pytestmark = pytest.mark.unit
 
 OPTIONAL_FIELDS = [
-    "state", "physical_health", "mental_health", "marital_status", "employment_status",
+    "state",
+    "physical_health",
+    "mental_health",
+    "marital_status",
+    "employment_status",
+    "usual_source_of_care",
 ]
+YES_NO_FIELDS = ["usual_source_of_care"]
 
 
 @pytest.fixture
@@ -288,6 +294,44 @@ def test_prediction_input_rejects_invalid_category_values(
     assert len(errors) == 1
     assert errors[0]["loc"] == (field_name,)
     assert errors[0]["type"] == "literal_error"
+
+
+@pytest.mark.parametrize("field_name", YES_NO_FIELDS)
+@pytest.mark.parametrize("value", [True, False])
+def test_prediction_input_accepts_booleans_for_yes_no_fields(
+    valid_prediction_input, field_name, value,
+):
+    prediction_input = valid_prediction_input.copy()
+    prediction_input[field_name] = value
+
+    validated_input = PredictionInput.model_validate(prediction_input)
+
+    assert getattr(validated_input, field_name) is value
+
+
+@pytest.mark.parametrize("field_name", YES_NO_FIELDS)
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param("true", id="boolean_string"),
+        pytest.param("Yes", id="ui_label"),
+        pytest.param(1, id="pipeline_code"),
+        pytest.param("", id="empty_string"),
+    ],
+)
+def test_prediction_input_requires_booleans_for_yes_no_fields(
+    valid_prediction_input, field_name, value,
+):
+    prediction_input = valid_prediction_input.copy()
+    prediction_input[field_name] = value
+
+    with pytest.raises(ValidationError) as validation_error_info:
+        PredictionInput.model_validate(prediction_input)
+
+    errors = validation_error_info.value.errors()
+    assert len(errors) == 1
+    assert errors[0]["loc"] == (field_name,)
+    assert errors[0]["type"] == "bool_type"
 
 
 @pytest.mark.parametrize(

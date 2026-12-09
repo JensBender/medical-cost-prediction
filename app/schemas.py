@@ -79,7 +79,13 @@ class PredictionInput(BaseModel):
         description="Current employment status. Employed includes self-employed and part-time work.",
     )
     recent_life_transition: bool | None = None
-    usual_source_of_care: bool | None = None
+    usual_source_of_care: bool | None = Field(
+        default=None,
+        description=(
+            "Whether the person has a particular doctor's office, clinic, health center, "
+            "or other place they usually go to when sick or needing health advice."
+        ),
+    )
     smoker: bool | None = Field(
         default=None,
         description="Whether the person currently smokes cigarettes.",

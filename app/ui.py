@@ -108,6 +108,16 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
         interactive=True,
     )
 
+    gr.Radio(
+        [("Yes", True), ("No", False)],
+        label=(
+            "Is there a particular doctor's office, clinic, health center, or other place "
+            "that you usually go to if you are sick or need advice about your health?"
+        ),
+        value=None,
+        interactive=True,
+    )
+
     health_ratings = [
         ("Excellent", "excellent"),
         ("Very good", "very_good"),
