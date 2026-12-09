@@ -88,7 +88,7 @@ class PredictionInput(BaseModel):
     )
     smoker: bool | None = Field(
         default=None,
-        description="Whether the person currently smokes cigarettes.",
+        description="Whether the person currently smokes.",
     )
 
     # TODO: Decide whether omitted condition and limitation fields mean No or unanswered.

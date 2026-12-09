@@ -16,8 +16,9 @@ OPTIONAL_FIELDS = [
     "marital_status",
     "employment_status",
     "usual_source_of_care",
+    "smoker",
 ]
-YES_NO_FIELDS = ["usual_source_of_care"]
+YES_NO_FIELDS = ["usual_source_of_care", "smoker"]
 
 
 @pytest.fixture

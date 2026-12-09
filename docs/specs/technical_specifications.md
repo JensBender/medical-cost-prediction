@@ -142,7 +142,7 @@ The following MEPS variables were selected for the model. All candidates satisfy
 | :--- | :--- | :--- | :--- | :--- |
 | **Physical Health** | `RTHLTH31` | Numerical (Int) | Self-rated physical health (1=Excellent to 5=Poor). | ✅ Strongest subjective predictor of utilization. |
 | **Mental Health** | `MNHLTH31` | Numerical (Int) | Self-rated mental health (1=Excellent to 5=Poor). | ✅ Significant cost multiplier via treatment adherence. |
-| **Smoker** | `ADSMOK42` | Binary (Int) | Currently smokes cigarettes. | ⚠️ Stable behavioral risk factor. |
+| **Smoker** | `ADSMOK42` | Binary (Int) | Currently smokes. | ⚠️ Stable behavioral risk factor. |
 
 **Limitations & Symptoms**
 | UI Label | MEPS Variable | Data Type | Description | Rationale |
