@@ -211,6 +211,23 @@ the numeric codes.
 | Separated | `separated` | `"Separated"` or `4` |
 | Never married | `never_married` | `"Never Married"` or `5` |
 
+### Employment status
+
+- **Status:** Optional
+- **Label:** “Employment status”
+- **Hint:** “Employed includes self-employed and part-time work.”
+- **API field:** `employment_status`
+- **Preprocessor column:** `EMPST31_GRP`
+
+| Web form label | API value | Pipeline |
+| --- | --- | --- |
+| Employed | `employed` | `"Employed"` or `1` |
+| Not employed | `not_employed` | `"Not Employed"` or `0` |
+
+The training data counts people temporarily away from a job (0.5% of adults)
+or employed only earlier in the reference period (1.1%) as not employed. The
+web form does not ask about these cases.
+
 ## Remaining inputs
 
 Each input below gets its own section under [Input mapping](#input-mapping)
@@ -220,7 +237,6 @@ from earlier planning.
 | Input | API field | Preprocessor column | Notes |
 | --- | --- | --- | --- |
 | Family income | `family_income` | `POVCAT23` | Draft question: “What is your family's total yearly income from all sources?” Dollar ranges by family size → share of the poverty line: under 100%, 100–125%, 125–200%, 200–400%, 400%+ → 1–5. The [draft ranges](technical_specifications.md#draft-family-income-ranges) have a gap ($18,100 / $18,200). Clear the selected range when family size changes. |
-| Employment status | `employment_status` | `EMPST31_GRP` | Draft question: “What is your current employment status?” Options: Employed, Not employed. `employed` 1, `not_employed` 0. Training counts “job to return to” as not employed. |
 | Recent life transition | `recent_life_transition` | `RECENT_LIFE_TRANSITION` | Marital or job change. Wording and look-back period open. |
 | Usual source of care | `usual_source_of_care` | `HAVEUS42` | Draft question: “Is there a particular doctor's office, clinic, health center, or other place you usually go if you are sick or need medical advice?” Yes/no. |
 | Current cigarette smoking | `smoker` | `ADSMOK42` | Draft question: “Do you currently smoke?” Yes/no. |

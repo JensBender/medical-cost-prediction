@@ -124,7 +124,7 @@ feature is included.
 | **IN-05a** | Family size | `gr.Dropdown` | `FAMSZE23` |
 | **IN-05b** | Family income | `gr.Dropdown` | `POVCAT23` |
 | **IN-06** | Education | `gr.Dropdown` | `HIDEG` |
-| **IN-07** | Employment status | `gr.Dropdown` | `EMPST31_GRP` |
+| **IN-07** | Employment status | `gr.Radio` | `EMPST31_GRP` |
 | **IN-08** | Health insurance | `gr.Dropdown` | `INSCOV23` |
 | **IN-09** | Physical health | `gr.Radio` | `RTHLTH31` |
 | **IN-10** | Mental health | `gr.Radio` | `MNHLTH31` |

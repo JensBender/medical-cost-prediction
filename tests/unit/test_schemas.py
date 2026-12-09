@@ -9,7 +9,9 @@ from app.states import STATE_NAMES
 
 pytestmark = pytest.mark.unit
 
-OPTIONAL_FIELDS = ["state", "physical_health", "mental_health", "marital_status"]
+OPTIONAL_FIELDS = [
+    "state", "physical_health", "mental_health", "marital_status", "employment_status",
+]
 
 
 @pytest.fixture
@@ -224,6 +226,8 @@ def test_prediction_input_rejects_misspelled_required_field(current_year):
         pytest.param("mental_health", "very_good", id="mental_health_middle_rating"),
         pytest.param("marital_status", "married", id="marital_status_married"),
         pytest.param("marital_status", "never_married", id="marital_status_never_married"),
+        pytest.param("employment_status", "employed", id="employment_status_employed"),
+        pytest.param("employment_status", "not_employed", id="employment_status_not_employed"),
     ],
 )
 def test_prediction_input_accepts_supported_category_values(
@@ -266,6 +270,9 @@ def test_prediction_input_accepts_supported_category_values(
         pytest.param("marital_status", "", id="marital_status_empty_string"),
         pytest.param("marital_status", "Never married", id="marital_status_ui_label"),
         pytest.param("marital_status", "Never Married", id="marital_status_pipeline_label"),
+        pytest.param("employment_status", "", id="employment_status_empty_string"),
+        pytest.param("employment_status", "unemployed", id="employment_status_unknown_category"),
+        pytest.param("employment_status", 1, id="employment_status_pipeline_code"),
     ],
 )
 def test_prediction_input_rejects_invalid_category_values(

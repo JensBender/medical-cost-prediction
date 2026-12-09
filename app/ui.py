@@ -100,6 +100,14 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
         interactive=True,
     )
 
+    gr.Radio(
+        [("Employed", "employed"), ("Not employed", "not_employed")],
+        label="Employment status",
+        info="Employed includes self-employed and part-time work.",
+        value=None,
+        interactive=True,
+    )
+
     health_ratings = [
         ("Excellent", "excellent"),
         ("Very good", "very_good"),
