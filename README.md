@@ -77,6 +77,8 @@ On the held-out test set, the model passes all predefined performance thresholds
 
 This README highlights the main findings. For details, see the [EDA/preprocessing](notebooks/1_eda_and_preprocessing.ipynb) and [modeling](notebooks/2_modeling.ipynb) notebooks.
 
+<br>
+
 🛠️ **Built With**  
 [![Python][Python-badge]][Python-url]
 [![NumPy][NumPy-badge]][NumPy-url]
