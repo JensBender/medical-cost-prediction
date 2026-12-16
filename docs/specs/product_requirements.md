@@ -1,9 +1,9 @@
 # Product Requirements Document (PRD)
 | **Project Name** | Medical Cost Prediction |
 | :--- | :--- |
-| **Status** | Model Development |
+| **Status** | Web App Development |
 | **Created** | 2025-12-05 |
-| **Last Updated** | 2026-11-09 |
+| **Last Updated** | 2026-12-16 |
 | **Data Source** | Medical Expenditure Panel Survey (MEPS) |
 
 
@@ -12,9 +12,9 @@ The **Medical Cost Planner** is a consumer-facing web application that uses mach
 
 **The Problem:** Healthcare pricing is a "black box." While insurance portals show prices for individual treatments (e.g., an MRI), consumers lack tools to predict their total expected costs for the year. Existing calculators are often too generic (ignoring health conditions) or too complex (requiring specific procedure codes).
 
-**Our Solution:** A personalized forecasting tool based on accessible inputs. Users simply enter demographic and health details such as age, insurance status, and chronic conditions to receive a cost estimate for the upcoming year. This empowers users to make data-driven decisions for FSA/HSA contributions and emergency planning.
+**Our Solution:** A personalized forecasting tool based on accessible inputs. Users simply enter demographic and health details such as age, insurance status, and chronic conditions to receive a plan-around estimate, typical range, and safety cushion for their yearly out-of-pocket costs. The estimates help them set FSA/HSA contributions and plan for a higher-cost year.
 
-**How it works:** The web app is powered by a machine learning model trained on the Medical Expenditure Panel Survey (MEPS), the gold standard for U.S. healthcare data. By analyzing what people with similar demographic and health profiles actually spent, our model learns real-world cost patterns and translates them into actionable financial insights without requiring complex medical records.
+**How it works:** The web app is powered by a machine learning model trained on the Medical Expenditure Panel Survey (MEPS), a leading source of U.S. healthcare cost data. By analyzing what people with similar demographic and health profiles actually spent, our model learns real-world cost patterns and estimates yearly costs without requiring medical records.
 
 
 ## User Personas
@@ -54,24 +54,24 @@ The **Medical Cost Planner** is a consumer-facing web application that uses mach
 ## Competitive Positioning
 
 ### Market Gap
-Current tools are either too complex or their predictions are too generic. No existing solution is easy to use, delivers personalized predictions, and is powered by machine learning (ML).
+Current tools are either too complex or their predictions are too generic. We found no existing consumer tool that estimates yearly out-of-pocket costs from questions people can answer from memory, including specific health conditions.
 
-1.  **Procedure Estimators** (FAIR Health, Bluebook): Too specific. Great for checking the price of one MRI, useless for budgeting a whole year.
+1.  **Procedure Estimators** (FAIR Health, Bluebook): Too specific. Great for checking the price of one MRI, not designed for budgeting a whole year.
 2.  **Premium Calculators** (KFF, Exchanges): Too broad. They estimate insurance bills, not medical spending.
 3.  **FSA/HSA Calculators** (FSAFEDS): Circular logic. They ask you to input your expected costs, the very number you are trying to find.
 
-**Closest Competitor:** The KFF Household Health Spending Calculator uses broad demographic averages (e.g., "Health: Good vs. Bad"). It ignores important details like specific health conditions and produces generic estimates that fail to capture the complex interactions of multiple risk factors in individual users.
+**Closest Competitor:** The KFF Household Health Spending Calculator estimates household spending from family size, income, insurance, and general health status. It does not ask about specific health conditions.
 
 ### Our Differentiation
-We stand apart as the first consumer-centric planner for out-of-pocket healthcare costs. By leveraging machine learning, we prioritize ease of use without compromising predictive performance.
+The Medical Cost Planner combines short questions that people can answer from memory with a model trained on individual MEPS records. It returns a plan-around estimate with a typical range and a safety cushion that show how uncertain the estimate is.
 
 | **Our ML Approach** | **Competitor Approaches** |
 | :--- | :--- |
-| **Personalized Model**: Trained on 28k+ real profiles (MEPS). | **Averages**: Broad demographic buckets. |
+| **Personalized Model**: Trained on survey records of about 11,800 U.S. adults (MEPS 2023). | **Averages**: Broad demographic buckets. |
 | **Granular Health Inputs**: Specific conditions (Diabetes, Hypertension) & 5-point health scales. | **Binary**: Often just "Good" vs. "Poor". |
-| **Explainable**: SHAP values reveal *why* costs are high (e.g., "Tobacco use: +$500"). | **Black Box**: No context provided. |
-| **Probabilistic**: Output includes a 25th-75th percentile typical range and a 90th percentile budget-safe estimate. | **Deterministic**: Single point estimates that imply false precision. |
-| **Frictionless**: Quick, easy, and free to use, no login required. | **High Friction**: Requires CPT codes, logins, or deep insurance knowledge. |
+| **Explainable**: SHAP values reveal *why* costs are high (e.g., "Arthritis: +$124"). | **Black Box**: No context provided. |
+| **Probabilistic**: Output includes a 25th-75th percentile typical range and a 90th percentile safety cushion. | **Deterministic**: Single point estimates that imply false precision. |
+| **Low Effort**: Quick, easy, and free to use, no login required. | **High Friction**: Requires CPT codes, logins, or deep insurance knowledge. |
 
 ### UX-First Rationale
 **Simplicity > Perfection**: Users need a "ballpark" estimate for decision making (e.g., $1k vs $3k FSA contribution), not a medical bill audit. Form completion in **under 90 seconds** is a soft goal. Related inputs are grouped into checklists to keep the form easy to complete. User effort and completion time matter more than a strict input feature count.
@@ -147,7 +147,7 @@ is still open.
 | :--- | :--- | :--- |
 | **FR-01** | **Imputation** | If optional fields are skipped, default to the mode for categorical features and the median for numerical features. |
 | **FR-02** | **Medical-Cost Inflation Adjustment** | Adjust all displayed medical-cost amounts from 2023 to current dollars using medical-cost inflation. This includes the plan around amount, prediction range, safety cushion, comparison benchmarks, and SHAP impacts. |
-| **FR-03** | **Cost Range** | Generate 25th–75th percentile range (typical range) and 90th percentile (budget-safe estimate) to communicate prediction uncertainty. Never output a single point estimate. |
+| **FR-03** | **Cost Range** | Generate 25th–75th percentile range (typical range) and 90th percentile (safety cushion) to communicate prediction uncertainty. Never output a single point estimate. |
 | **FR-04** | **Cost Drivers** | Compute SHAP values for the plan-around estimate to explain which input features moved the model estimate higher or lower. Display the five largest contributions as inflation-adjusted dollar impacts. |
 | **FR-05** | **Comparison Benchmarks** | Compare user's prediction to (1) the typical American and (2) the typical person in their age group. Pre-compute weighted median benchmarks from the MEPS training set. |
 | **FR-06** | **Planning Note Policy** | Generate actionable planning notes for risks of substantial underbudgeting identified through predicted costs or subgroup evaluation, missing optional inputs, and public insurance policy changes. |
@@ -210,7 +210,7 @@ Show each triggered note once in a single compact panel below the estimates. Kee
 | ID | Requirement | Details |
 | :--- | :--- | :--- |
 | **NFR-04** | Latency | For requests that include a SHAP explanation, P95 prediction request latency (server-side) must be < 1 second under subsequent-call conditions on the target hardware. Measure first-call latency separately. Target end-to-end latency (user-perceived) is ~3 seconds. |
-| **NFR-05** | Responsive Design | Expect ~65% desktop, ~35% mobile (typical for Hugging Face Spaces). Gradio handles responsive layouts natively. Ensure form inputs remain usable on smaller screens. |
+| **NFR-05** | Responsive Design | Assume a substantial share of mobile users. Gradio handles responsive layouts natively. Ensure form inputs remain usable on smaller screens. |
 | **NFR-06** | Fallback Mode | If user skips an input, display informative message or impute value. |
 
 
@@ -231,7 +231,7 @@ For technical implementation details such as data preprocessing, machine learnin
 *   **Predictive Performance:** Median Absolute Error (MdAE) for the median/q50 estimate on the unseen test set is < $500. This is the hard release gate for the MVP; the MVP product launch performance target is < $350 on test.
 *   **Interval Calibration:** Predicted ranges must demonstrate high reliability:
     *   **Typical Range (25th–75th%):** 50% ± 5% of actual costs fall within the predicted range.
-    *   **Safety Cushion (90th%):** 90% ± 5% of actual costs fall below the predicted budget-safe estimate.
+    *   **Safety Cushion (90th%):** 90% ± 5% of actual costs fall below the predicted safety cushion.
 *   **Interval Width:** Prediction intervals should be narrow enough to support decisions. The model should not meet coverage targets by returning overly wide ranges for most users.
 *   **Stratified Reliability:** Report MdAE and interval coverage by cost tier (e.g., low, middle, high) and key user groups before launch to confirm that strong overall metrics are not hiding weak subgroup performance.
 *   **Privacy-Preserving Monitoring:** After launch, monitor aggregate app health, completion rate, input drift, prediction drift, and warning-flag rates without retaining user-level records, app-level IP addresses, user agents, or session identifiers.  Aggregate counters should be created during prediction handling and stored only as bucketed counts, not by saving individual rows for later aggregation. True post-launch calibration requires observed annual out-of-pocket spending and is out of scope for the privacy-first MVP product release.
@@ -317,6 +317,6 @@ Since the collection of the 2023 MEPS data, key policy changes have been enacted
 | **TOTSLF23** | MEPS variable representing total out-of-pocket healthcare expenditure for 2023. |
 
 ### Related Documentation
-*   [U.S. Healthcare Costs Guide](./us_healthcare_costs_guide.md): Primer on U.S. healthcare payment structures, terminology, and why Americans need to predict out-of-pocket costs.
-*   [ML with MEPS](./ml_with_meps.md): Literature review of existing machine learning projects using MEPS data, informing competitive positioning.
+*   [U.S. Healthcare Costs Guide](../research/us_healthcare_costs_guide.md): Primer on U.S. healthcare payment structures, terminology, and why Americans need to predict out-of-pocket costs.
+*   [ML with MEPS](../research/ml_with_meps.md): Literature review of existing machine learning projects using MEPS data, informing competitive positioning.
 *   [Technical Specifications](./technical_specifications.md): Implementation details for data preprocessing, machine learning modeling, and web app deployment.
