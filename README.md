@@ -96,7 +96,7 @@ This README highlights the main findings. For details, see the [EDA/preprocessin
 
 
 ## 💡 Motivation
-**The Problem:** Knowing the price of an individual treatment does not tell someone how much to budget for next year's out-of-pocket healthcare costs. Existing tools include procedure cost lookups, broad spending estimates, and calculators that ask users to enter their expected expenses. Planning remains difficult when future care needs are uncertain.
+**The Problem:** Knowing the price of an individual treatment does not tell someone how much to budget for their yearly out-of-pocket healthcare costs. Existing tools include procedure cost lookups, broad spending estimates, and calculators that ask users to enter their expected expenses. Planning remains difficult when future care needs are uncertain.
 
 **The Approach:** The planned app will provide personalized annual budgeting guidance from questions people can answer from memory, including their age, insurance status, and specific health conditions. A plan-around estimate, typical range, and safety cushion will help users consider both typical spending and a more expensive year when planning their budget or FSA/HSA contributions, without needing medical records or a list of anticipated treatments.
 
@@ -106,12 +106,12 @@ This README highlights the main findings. For details, see the [EDA/preprocessin
 ## 🗂️ Data
 ![MEPS Data Infographic](assets/infographic_meps_data.jpg)
 
-The **Medical Expenditure Panel Survey (MEPS)**, administered by **AHRQ**, is the gold standard for U.S. healthcare cost and usage data. It provides nationally representative estimates for the **U.S. civilian noninstitutionalized population**, combining household reports with validated medical provider and insurance data.
+The **Medical Expenditure Panel Survey (MEPS)**, administered by **AHRQ**, is a leading source of U.S. healthcare cost data. It provides nationally representative estimates for the **U.S. civilian noninstitutionalized population**, combining household reports with validated medical provider and insurance data.
 
 Used the **2023 Full-Year Consolidated Data File (HC-251)**, which contains 1,374 variables for 18,919 people. Because the Medical Cost Planner is designed for adults, the filtered dataset includes 14,768 respondents aged 18 or older with positive survey weights (zero weights contribute nothing to population estimates).
 
 **Target Variable**  
-The target variable is **total out-of-pocket healthcare costs in 2023** (`TOTSLF23`), including copays, deductibles, and uncovered services. The goal is to facilitate financial planning and healthcare budgeting. By estimating next year's out-of-pocket costs, users can make data-driven decisions about FSA/HSA contributions and better prepare for their financial exposure. For uninsured users, out-of-pocket costs approximate total costs.
+The target variable is **total out-of-pocket healthcare costs in 2023** (`TOTSLF23`), including copays, deductibles, and uncovered services. The estimates are meant to help users plan their yearly healthcare budget and FSA/HSA contributions. For uninsured users, out-of-pocket costs approximate total costs.
 
 <details>
 <summary>ℹ️ <strong>U.S. Healthcare Costs Explained</strong> <i>(click to expand)</i></summary>
@@ -152,7 +152,7 @@ Analyzed distributions and relationships to inform data preprocessing, feature e
 **Key Insights:**
 - **Target Variable:** Identified a zero-inflated (22.3%) and extremely right-skewed distribution where the top 20% of spenders drive 79.3% of costs (see Lorenz curve above).
 - **Survey Weights:** Verified survey weights represent ~260M adults and confirmed weighting is essential for population-level representativeness.
-- **Numerical Features:** Visualized distribution of age, family size, and self-reported health, informing robust median-based imputation for right-skewed and discrete features. [🔗 **See Histograms**](#numerical-distributions)
+- **Numerical Features:** Visualized distribution of age, family size, and self-reported health, informing median-based imputation, which is less sensitive to skew than the mean. [🔗 **See Histograms**](#numerical-distributions)
 - **Categorical Features:** Revealed that 66% of adults had private insurance. For this majority, out-of-pocket costs represent their personal share of care, including deductibles, copays, coinsurance, and uncovered services. Identified overrepresentation of people with low income and lower education, reinforcing the importance of survey weights. [🔗 **See Bar Plots**](#categorical-distributions)
 - **Binary Features:** Identified high prevalence of joint pain (45%), high blood pressure (32%), and high cholesterol (31%), while severe conditions such as cancer (11%), coronary heart disease (5%), and stroke (4%) are more sparse. [🔗 **See Bar Plots**](#binary-distributions)
 
@@ -273,8 +273,8 @@ Conducted hyperparameter optimization for the three selected finalists using a c
 <sub>*Note:* Survey-weighted validation metrics. Overfitting is the percentage change in MdAE from training to validation.</sub>
 
 **Key Insights:**
-- **Tuned Champion:** Elastic Net remains the overall leader in median accuracy ($159 MdAE), confirming that regularized linear models are extremely competitive for typical cost profiles.
-- **Overfitting:** Tuning successfully brought the generalization gap below 10% for all three models. It lowered XGBoost's validation MdAE from $281 to $242 while narrowing its training–validation gap from +98.0% to +6.2%. 
+- **Tuned Champion:** Elastic Net remains the overall leader in median accuracy ($159 MdAE).
+- **Overfitting:** Tuning brought the generalization gap below 10% for all three models. It lowered XGBoost's validation MdAE from $281 to $242 while narrowing its training–validation gap from +98.0% to +6.2%. 
 - **Heteroscedasticity:** Across all three models, errors were generally more spread out at higher predicted costs, with substantial underprediction of high-cost cases. Tree models generally kept median residuals closer to zero and produced a wider prediction range than Elastic Net, suggesting greater usefulness for budgeting higher costs. 🔗 [**See Heteroscedasticity Details**](#tuned-models-heteroscedasticity)
 - <a id="main-fairness-audit"></a>**Subgroup Reliability:** Elastic Net achieved the best overall median accuracy and had lower MdAE across many subgroups. However, Random Forest and XGBoost had roughly 35–50% lower MdAE for people with poor physical health or 4+ chronic conditions. 🔗 [**See Reliability Details**](#tuned-models-subgroup-reliability)
 - **Subgroup Fairness:** Subgroup error patterns were broadly similar across models, although disparity sizes differed. All three models had lower MdAE for Hispanic and Black adults than for White adults, and generally lower MdAE for lower-income and less-educated adults. No model consistently achieved the lowest error across all groups. 🔗 [**See Fairness Details**](#tuned-models-subgroup-fairness)
@@ -288,7 +288,7 @@ Conducted hyperparameter optimization for the three selected finalists using a c
 Elastic Net had the lowest median absolute error on the validation set after tuning. However, the higher its predicted costs, the more it tended to underestimate actual costs, and its predictions never exceeded $217. XGBoost's median residuals, on the other hand, generally stayed closer to zero. It also predicted up to $2,114 and had the lowest mean absolute error. These results made XGBoost the more promising model to help users budget for higher-cost years.
 
 **Why quantile regression?**  
-Prediction errors were generally more spread out at higher predicted costs. A single estimate cannot show how widely next year's costs could vary, so someone budgeting from that estimate alone could be underprepared for a higher-cost year. Quantile regression helps users plan for that uncertainty by providing a typical range and a safety cushion alongside the plan-around estimate.
+Prediction errors were generally more spread out at higher predicted costs. A single estimate cannot show how widely yearly costs could vary, so someone budgeting from that estimate alone could be underprepared for a higher-cost year. Quantile regression helps users plan for that uncertainty by providing a typical range and a safety cushion alongside the plan-around estimate.
 
 **Model Architecture**  
 The final model reuses the hyperparameters from the best tuned XGBoost point-estimate model, switching only the objective from `reg:absoluteerror` to `reg:quantileerror` with four quantile levels (`q25`, `q50`, `q75`, `q90`). Predictions are postprocessed to enforce non-negativity and monotonicity (`q25 ≤ q50 ≤ q75 ≤ q90`).
@@ -460,7 +460,7 @@ The appendix zooms in on [contributions by category](#shap-contributions-by-cate
 │   └── responsible_ai.md              # Responsible AI assessment
 │
 ├── pyproject.toml                     # Project configuration and dependencies
-├── requirements.txt                   # Proxy for production dependencies
+├── requirements.txt                   # Web app and API dependencies
 ├── requirements-train.txt             # Training dependencies
 ├── requirements-test.txt              # Test dependencies
 ├── pytest.ini                         # Pytest configuration
@@ -632,7 +632,7 @@ This project was made possible with the help of the following resources:
 ### Feature Details
 **Feature Selection**  
 The 26 features were selected from MEPS-HC 2023 based on the following criteria:
-- **Consumer Accessibility:** Users can answer from memory without looking up records, ensuring the model is usable in a consumer-facing app.
+- **Consumer Accessibility:** Users can answer from memory without looking up records, so the model can be used in a consumer-facing app.
 - **Beginning-of-Year Data:** To enable the app to be used during Open Enrollment for predicting *upcoming* costs, only variables measured at the beginning of the year (`31` suffix) or stable traits are used to prevent data leakage.
 - **Predictive Power:** Features have established significance in healthcare cost literature.
 
@@ -730,7 +730,7 @@ Compared out-of-pocket costs and feature distributions between inliers and outli
 - **Insurance:** Outliers were about half as likely as inliers to have private health insurance.
 
 **Outlier Treatment**  
-Retained all outliers because their profiles were plausible, with no clear evidence of data errors. Removing them could discard valuable training information about people with greater health burden and extreme out-of-pocket costs, limiting the model’s ability to learn patterns relevant to these groups.
+Retained all outliers because their profiles were plausible, with no clear evidence of data errors. Removing them could discard potentially valuable training information about people with greater health burden and extreme out-of-pocket costs, limiting the model’s ability to learn patterns relevant to these groups.
 
 ![Outlier Profile for Numerical Features and Target](figures/outliers/outlier_numeric_profile.png)
 ![Outlier Profile for Binary Features](figures/outliers/outlier_binary_profile.png)
@@ -740,10 +740,10 @@ Retained all outliers because their profiles were plausible, with no clear evide
 
 
 ### LLM Benchmarking Details
-To ensure a rigorous "High-Bar" benchmark, the LLM (Gemini 3 Flash) was evaluated using the following strategy:
-- **System Prompt:** Configured the LLM with a specialized expert persona and precise U.S.-specific medical cost definitions (explicitly distinguishing copays/deductibles from premiums) to evaluate out-of-pocket cost reasoning.
+To give the LLM (Gemini 3 Flash) a fair comparison, the benchmark used the following setup:
+- **System Prompt:** Configured the LLM with an expert persona and U.S.-specific medical cost definitions (explicitly distinguishing copays/deductibles from premiums) to evaluate out-of-pocket cost reasoning.
 - **Unstructured Feature Profiles:** Translated tabular features into clear, bulleted profiles. To establish a fair baseline, missing values were intentionally omitted rather than imputed, testing the LLM's performance on the same "incomplete" data.
-- **Prompt Batching:** Evaluated profiles in batches of 25 per prompt using structured JSON schema validation to ensure absolute metric consistency across the entire validation set (n=1,425).
+- **Prompt Batching:** Sent profiles in batches of 25 per prompt and required a JSON array with one non-negative estimate per profile (Pydantic schema). Batches with missing or extra estimates were discarded so that no estimate was matched to the wrong profile. The LLM returned usable estimates for 1,425 of the 1,477 validation profiles, and its metrics cover these profiles.
 
 To reproduce the LLM benchmark:
 1. **Configure API Key:** Create a `.env` file in the root directory (refer to [`.env.example`](.env.example)).
