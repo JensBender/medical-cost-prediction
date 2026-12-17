@@ -633,7 +633,7 @@ This project was made possible with the help of the following resources:
 **Feature Selection**  
 The 26 features were selected from MEPS-HC 2023 based on the following criteria:
 - **Consumer Accessibility:** Users can answer from memory without looking up records, so the model can be used in a consumer-facing app.
-- **Beginning-of-Year Data:** To enable the app to be used during Open Enrollment for predicting *upcoming* costs, only variables measured at the beginning of the year (`31` suffix) or stable traits are used to prevent data leakage.
+- **Beginning-of-Year Data:** To support planning ahead, such as during Open Enrollment, only variables measured at the beginning of the year (`31` suffix) or stable traits are used to prevent data leakage.
 - **Predictive Power:** Features have established significance in healthcare cost literature.
 
 Form completion in under 90 seconds is a soft goal. Feature reduction will be considered only if user testing shows that completing the form takes substantially longer and harms the user experience.
