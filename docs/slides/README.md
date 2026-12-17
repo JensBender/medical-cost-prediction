@@ -10,6 +10,10 @@ the remaining main slides display 2–12, and appendix slides display A1–A27.
 Main slides link to related appendix topics, which link back to the referring
 main slide. The storyboard lists the topics and presentation order.
 
+Every slide has a PowerPoint title for screen readers and slide navigation.
+Slides whose image already shows a title place the storyboard heading off-slide,
+where the slide show does not display it.
+
 Most slides use a white background, dark blue text, teal highlights, and muted
 gray supporting information. The preprocessing slide uses the diagram's dark
 navy background.

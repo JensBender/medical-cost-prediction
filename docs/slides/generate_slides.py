@@ -19,6 +19,7 @@ from pptx.util import Inches, Pt
 
 SLIDES_DIR = Path(__file__).resolve().parent
 WORKSPACE_DIR = SLIDES_DIR.parent.parent
+TITLE_ONLY_LAYOUT = 5  # Index in python-pptx's default template
 FONT = "Arial"
 BACKGROUND = "FFFFFF"
 INK = "163846"
@@ -47,9 +48,16 @@ def style_font(font, size, *, color=INK, bold=False, underline=False):
 
 def text(slide, name, value, x, y, width, height, size, *, color=INK,
          bold=False, alignment=PP_ALIGN.LEFT, underline=False):
-    shape = slide.shapes.add_textbox(
-        pixels(x), pixels(y), pixels(width), pixels(height)
-    )
+    shape = slide.shapes.add_textbox(0, 0, 0, 0)
+    return fill_text(shape, name, value, x, y, width, height, size, color=color,
+                     bold=bold, alignment=alignment, underline=underline)
+
+
+def fill_text(shape, name, value, x, y, width, height, size, *, color=INK,
+              bold=False, alignment=PP_ALIGN.LEFT, underline=False):
+    """Place a text shape and give it unpadded, top-anchored, styled text."""
+    shape.left, shape.top = pixels(x), pixels(y)
+    shape.width, shape.height = pixels(width), pixels(height)
     shape.name = name
     frame = shape.text_frame
     frame.clear()
@@ -74,12 +82,20 @@ def text(slide, name, value, x, y, width, height, size, *, color=INK,
     return shape
 
 
-def notes_for(storyboard, slide_id):
+def storyboard_section(storyboard, slide_id):
     start = re.search(rf"^### {re.escape(slide_id)} ", storyboard, re.MULTILINE)
     if start is None:
         raise ValueError(f"Storyboard section missing for {slide_id}.")
-    section = storyboard[start.start():]
-    section = re.split(r"\n### ", section, maxsplit=1)[0]
+    return re.split(r"\n### ", storyboard[start.start():], maxsplit=1)[0]
+
+
+def storyboard_title(storyboard, slide_id):
+    heading = storyboard_section(storyboard, slide_id).split("\n", 1)[0]
+    return heading.split(" — ", 1)[1]
+
+
+def notes_for(storyboard, slide_id):
+    section = storyboard_section(storyboard, slide_id)
     notes = re.search(
         r"\*\*Speaker notes[^\n]*\*\*\n\n([\s\S]*?)\n\n\*\*(?:Transition|Close)",
         section,
@@ -91,12 +107,18 @@ def notes_for(storyboard, slide_id):
 
 
 def new_slide(presentation, storyboard, slide_id, title=None, *, two_lines=False):
-    slide = presentation.slides.add_slide(presentation.slide_layouts[6])
+    """Add a slide whose title placeholder serves screen readers and navigation.
+
+    Without a visible title, the storyboard heading goes in an off-slide title
+    that the slide show does not display.
+    """
+    slide = presentation.slides.add_slide(presentation.slide_layouts[TITLE_ONLY_LAYOUT])
     slide.background.fill.solid()
     slide.background.fill.fore_color.rgb = RGBColor.from_string(BACKGROUND)
-    if title is not None:
-        text(slide, f"{slide_id} title", title, 72, 48, 1136,
-             112 if two_lines else 66, 44, bold=True)
+    height = 112 if two_lines else 66
+    fill_text(slide.shapes.title, f"{slide_id} title",
+              title or storyboard_title(storyboard, slide_id),
+              72, 48 if title else -height - 48, 1136, height, 44, bold=True)
     if slide_id != "1":
         text(slide, "Slide ID", slide_id, 1166, 675, 42, 22, 16,
              color=SECONDARY, alignment=PP_ALIGN.RIGHT)
