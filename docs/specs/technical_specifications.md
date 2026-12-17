@@ -77,7 +77,7 @@ The primary goal is a fast, low-effort user experience. We prioritize usability 
 2.  **Consumer Accessibility**: Inputs must be information users know offhand (e.g., age, self-rated health). The user doesn't need to leave their chair to find an insurance card, past bill, or medical record. No asking for specifics like "deductible amount" or "ICD-10 codes" that require mental effort or looking up technical terms.
 3.  **Temporal Validity**: Variables must reflect **beginning-of-year status** to enable prospective prediction without data leakage (see box below).
 4.  **Training Data Completeness**. Consider how often each candidate was missing in training.
-5.  **MVP Feature Set**. Use all selected features for the first release. Consider removing features in a future model review.
+5.  **MVP Feature Set**. Use all selected features for the first release. The PRD's [User Inputs](product_requirements.md#user-inputs) section sets when to revisit this. A feature-reduction review would start from the final model's SHAP feature importance.
 
 <details>
 <summary>ℹ️ <strong>Temporal Alignment: Why Variable Suffixes Matter</strong> (click to expand)</summary>
@@ -273,15 +273,6 @@ One XGBoost model predicts all four outputs.
 | Objective | `reg:quantileerror`, quantiles `q25`, `q50`, `q75`, `q90` | Produces the plan-around estimate, typical range, and safety cushion ([PRD](product_requirements.md#estimates-and-uncertainty)). |
 | Target transform | `log1p` via `TransformedTargetRegressor` | Quantiles keep their order under monotonic transforms; the log scale keeps high costs from dominating splits. |
 | Postprocessing | Clip negatives to $0; raise any quantile below the previous one to that value | Guarantees non-negative costs and `q25` ≤ `q50` ≤ `q75` ≤ `q90`. |
-
-**Feature Selection by Model Type**
-These methods are options for a future feature-reduction review under the usability condition above.
-
-| Model | Method | Notes |
-| :--- | :--- | :--- |
-| **Elastic Net** | L1 regularization + Polynomials | Non-zero coefficients = selected features; captures non-linearities via explicit interaction terms |
-| **Tree-based Models**<br>*(Decision Tree, RF, XGBoost)* | `feature_importances_` | Built-in feature importance scores |
-| **Other Models**<br>*(Linear Regression, SVR, MLP)* | Recursive Feature Elimination (RFE) | Wrapper method with CV; removes the least important features step by step |
 
 > **Sample Weights:** All models must use `PERWT23F` as `sample_weight` during training. This is required because the MEPS survey design purposefully oversamples low socio-economic status (SES) individuals to ensure research-quality sample sizes for these sub-groups. Using survey weights makes training reflect the U.S. adult population instead of the oversampled survey sample.
 
