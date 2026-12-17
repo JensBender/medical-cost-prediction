@@ -1,9 +1,9 @@
 # Technical Specifications
 | **Project Name** | Medical Cost Prediction |
 | :--- | :--- |
-| **Status** | Model Development |
+| **Status** | Web App Development |
 | **Created** | 2025-12-12 |
-| **Last Updated** | 2026-09-29 |
+| **Last Updated** | 2026-12-17 |
 
 **Note:** This document details the technical implementation for the [Product Requirements Document (PRD)](./product_requirements.md).
 
@@ -70,7 +70,7 @@ Notes:
 </details>
 
 ### Feature Selection
-The primary goal is a fast, frictionless user experience. We prioritize usability over predictive performance if it requires complex inputs.
+The primary goal is a fast, low-effort user experience. We prioritize usability over predictive performance if it requires complex inputs.
 
 **Feature Selection Rationale**:
 1.  **UX-First Constraint**: Target form completion in **under 90 seconds** as a soft goal. User effort and completion time matter more than a strict input feature count. Group related inputs into multi-select checklists (e.g., chronic conditions) to keep the form easy to complete.
@@ -224,13 +224,13 @@ Family income (`POVCAT23`) and physical and mental health ratings (`RTHLTH31`, `
 
 The `Robust*` wrappers add input validation and pass empty DataFrames through unchanged.
 
-**The Heteroscedasticity Problem (The "Blindness" Effect)**
+**The Heteroscedasticity Problem**
 Medical cost data is inherently **heteroscedastic**, meaning the variance in errors grows with the target value.
 *   **The Problem:** In raw dollars, an error of 10% on a **$100,000** surgery is **$10,000**. An error of 100% on a **$100** visit is only **$100**.
-*   **Impact:** On the raw scale, the "Floodlight" of high-cost outliers ($10k+ errors) completely blinds the model to the "Candles" of typical users ($100 errors). The model spends all its capacity on the tail, ignoring consistent patterns for the median user. This creates a "blind" loss surface where $R^2 \approx 0$ because the signal from the majority is flattened by the noise of the minority.
+*   **Impact:** On the raw scale, a few very high costs dominate the loss. Their errors run into thousands of dollars, while errors for typical users are closer to $100, so training focuses on the high-cost tail rather than on patterns that hold for most users.
 
-**The Solution: Log-Proportional Learning**
-Applying `log(y + 1)` transforms absolute dollar errors into **proportional (percentage) errors**. This levels the playing field, allowing the model to prioritize a 10% error on a $100 visit just as much as a 10% error on a $100,000 surgery. Resulting models achieve a $R^2 \approx 0.30$ in log-space, capturing signal that was previously invisible.
+**The Solution: Log Transform**
+Training on `log(y + 1)` makes errors roughly proportional: a 10% error on a $100 visit counts about as much as a 10% error on a $100,000 surgery. Typical users then count as much as high-cost ones.
 
 **Target Preprocessing**
 We apply transformations selectively based on how each model handles this variance.
@@ -240,7 +240,7 @@ We apply transformations selectively based on how each model handles this varian
 | **Linear Regression, Elastic Net** | `log(y + 1)` | **Strict Assumption.** These linear models assume constant error variance (homoscedasticity). |
 | **MLP (sklearn)** | `log(y + 1)` | **Optimization Stability.** MLPs benefit from smaller, more uniform target ranges for stable gradient descent and faster convergence. |
 | **SVR (SVM)** | `log(y + 1)` | **Scale Sensitivity.** Uses an $\epsilon$-insensitive loss function. It is sensitive to the magnitude of the target; the RBF kernel and $\epsilon$ parameter are easier to tune on a log-scaled range. |
-| **Decision Tree, Random Forest, XGBoost** | `log(y + 1)` | **Signal Restoration.** Prevents outlier-driven "blindness." By training on the log-scale, trees optimize for relative proportional accuracy across all cost tiers rather than being dominated by the massive absolute residuals of high-cost events. |
+| **Decision Tree, Random Forest, XGBoost** | `log(y + 1)` | **Proportional Errors.** On the raw scale, the large residuals of a few high-cost cases dominate the split criterion. On the log scale, errors are roughly proportional, so splits reflect typical users as much as high-cost ones. |
 
 ### Model Training
 
@@ -251,7 +251,7 @@ The MVP workflow retains the current feature set through training, tuning, and f
 | :--- | :--- | :--- |
 | **1. Baseline Models** | Compare baseline models on full features | Train all models on all features (27 raw, 40 preprocessed) with mostly default hyperparameters. Evaluate MdAE on validation set. Select top 3–4 models. |
 | **2. Hyperparameter Tuning** | Optimize hyperparameters | Tune each finalist via randomized search. Select each model's best configuration. |
-| **3. Final Model Artifact** | Evaluate selected model | Evaluate the final model artifact on the hold-out test set. Deployment happens through the prediction service and user-facing app. |
+| **3. Quantile Model** | Train and evaluate the final model | Retrain the tuned XGBoost model as a quantile model (see Final Quantile Model below). Evaluate it on the hold-out test set against the [Model Evaluation](#model-evaluation) criteria. |
 
 **Candidate Models**
 | Model | Loss Function | Target Transform | Notes |
@@ -264,6 +264,16 @@ The MVP workflow retains the current feature set through training, tuning, and f
 | SVR (SVM) | Epsilon-Insensitive | `log(y+1)` | RBF kernel; `gamma='scale'` |
 | MLP (sklearn) | MSE | `log(y+1)` | Inverse-transform predictions |
 
+**Final Quantile Model**
+One XGBoost model predicts all four outputs.
+
+| Setting | Value | Rationale |
+| :--- | :--- | :--- |
+| Hyperparameters | Tuned XGBoost configuration from Phase 2 | Tree structure and regularization carry over from the point model. |
+| Objective | `reg:quantileerror`, quantiles `q25`, `q50`, `q75`, `q90` | Produces the plan-around estimate, typical range, and safety cushion ([PRD](product_requirements.md#estimates-and-uncertainty)). |
+| Target transform | `log1p` via `TransformedTargetRegressor` | Quantiles keep their order under monotonic transforms; the log scale keeps high costs from dominating splits. |
+| Postprocessing | Clip negatives to $0; raise any quantile below the previous one to that value | Guarantees non-negative costs and `q25` ≤ `q50` ≤ `q75` ≤ `q90`. |
+
 **Feature Selection by Model Type**
 These methods are options for a future feature-reduction review under the usability condition above.
 
@@ -271,9 +281,9 @@ These methods are options for a future feature-reduction review under the usabil
 | :--- | :--- | :--- |
 | **Elastic Net** | L1 regularization + Polynomials | Non-zero coefficients = selected features; captures non-linearities via explicit interaction terms |
 | **Tree-based Models**<br>*(Decision Tree, RF, XGBoost)* | `feature_importances_` | Built-in feature importance scores |
-| **Other Models**<br>*(Linear Regression, SVR, MLP)* | Recursive Feature Elimination (RFE) | Wrapper method with CV; ensures optimal feature subset selection by iteratively removing least significant features |
+| **Other Models**<br>*(Linear Regression, SVR, MLP)* | Recursive Feature Elimination (RFE) | Wrapper method with CV; removes the least important features step by step |
 
-> **Sample Weights:** All models must use `PERWT23F` as `sample_weight` during training. This is required because the MEPS survey design purposefully oversamples low socio-economic status (SES) individuals to ensure research-quality sample sizes for these sub-groups. Using survey weights ensures the model is representative of the actual U.S. civilian population and prevents bias from oversampled cohorts.
+> **Sample Weights:** All models must use `PERWT23F` as `sample_weight` during training. This is required because the MEPS survey design purposefully oversamples low socio-economic status (SES) individuals to ensure research-quality sample sizes for these sub-groups. Using survey weights makes training reflect the U.S. adult population instead of the oversampled survey sample.
 
 > **Future Enhancement:** A Two-Part (Hurdle) Model—P(cost > 0) then E[cost | cost > 0]—may improve predictions for zero-cost users if single-stage models underperform.
 
@@ -282,11 +292,13 @@ Evaluate predictive performance of model and perform error analysis.
 
 | ID | Evaluation Task | Details |
 | :--- | :--- | :--- |
-| **EV-01** | **Overall Performance** | Report overall MdAE on the full test set as the primary success metric. **Target: < $500.** |
+| **EV-01** | **Overall Performance** | Report overall MdAE of the plan-around estimate (`q50`) on the full test set as the primary success metric. **Release gate: < $500. Product target: < $350.** |
 | **EV-02** | **Stratified Error Analysis** | Report MdAE separately by cost tiers and subgroups. |
 | **EV-03** | **Interval Calibration (Typical Range)** | Report what % of actual costs fall within the predicted 25th–75th percentile range on the test set. **Target: 50% ± 5% coverage.** This diagnoses how accurate the "typical" prediction interval is. |
-| **EV-04** | **Interval Calibration (Safety Cushion)** | Report what % of actual costs fall below the predicted 90th percentile estimate on the test set. **Target: 90% ± 5% coverage.** This diagnoses how reliable the "budget-safe" estimate is for risk mitigation. |
-| **EV-05** | **LLM Benchmark** | Compare MdAE of specialized model vs. zero-shot predictions from LLMs (e.g., ChatGPT, Gemini, Claude) using the same raw feature inputs. This establishes the added value of training a specialized model over using a general-purpose model ("Why not just ask ChatGPT?"). Consider using a random subset (n=100) of rows to save API inference costs. |
+| **EV-04** | **Interval Calibration (Safety Cushion)** | Report what % of actual costs fall below the predicted 90th percentile estimate on the test set. **Target: 90% ± 5% coverage.** This diagnoses how reliable the safety cushion is for risk mitigation. |
+| **EV-05** | **Interval Width** | Report the survey-weighted mean width of the typical range (`q25`–`q75`) and the safety cushion (`q50`–`q90`) on the test set. **Release gates: typical range < $1,500; safety cushion < $3,500.** Narrower intervals are more useful for budgeting, as long as coverage holds. |
+| **EV-06** | **Value Over Simple Baselines** | Compare the plan-around estimate, typical range, and safety cushion on the test set with two baselines that use survey-weighted training quantiles: a population baseline (the same estimates for everyone) and an age-group baseline (separate estimates for ages 18–34, 35–49, 50–64, and 65+). Report MdAE reduction and quantile and interval skill scores. |
+| **EV-07** | **LLM Benchmark** | Compare validation MdAE of the baseline models with zero-shot predictions from Gemini 3 Flash using the same raw feature inputs. Discard batches with missing or extra estimates, and report LLM metrics only for profiles with usable estimates. This tests whether a specialized model adds value over a general-purpose LLM ("Why not just ask Gemini?"). |
 
 **Metric Selection Rationale**
 Healthcare cost data has unique characteristics that influence evaluation metric selection:
@@ -817,5 +829,5 @@ GRADIO_FLAGGING_MODE=never
 
 ## References
 *   [Product Requirements Document (PRD)](./product_requirements.md): The high-level product vision, user personas, requirements, and success metrics that guide this technical implementation.
-*   [U.S. Healthcare Costs Guide](./us_healthcare_costs_guide.md): Primer on U.S. healthcare payment structures, terminology, and why Americans need to predict out-of-pocket costs.
-*   [ML with MEPS](./ml_with_meps.md): Literature review of existing machine learning projects using MEPS data, informing competitive positioning.
+*   [U.S. Healthcare Costs Guide](../research/us_healthcare_costs_guide.md): Primer on U.S. healthcare payment structures, terminology, and why Americans need to predict out-of-pocket costs.
+*   [ML with MEPS](../research/ml_with_meps.md): Literature review of existing machine learning projects using MEPS data, informing competitive positioning.
