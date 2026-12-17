@@ -24,11 +24,11 @@ Status: twelve main slides and twenty-seven appendix slides are generated.
 - **Purpose:** show how the project connects a user need to modeling choices,
   evidence, limitations, and implementation decisions.
 - **Project status:** model training, selection, and evaluation for the MVP are
-  complete. Web app and API development are next.
+  complete. Web app and API development are in progress.
 
 ## Central story
 
-> The project aims to help U.S. adults plan next year's out-of-pocket healthcare
+> The project aims to help U.S. adults plan their yearly out-of-pocket healthcare
 > costs using information they can provide easily without medical records.
 > Out-of-pocket costs vary widely and are difficult to predict, so budgeting
 > guidance needs to convey uncertainty alongside a typical estimate. That need
@@ -89,7 +89,7 @@ presenter details.
 
 **Speaker notes — 0:10 (rehearsed)**
 
-“This project aims to help U.S. adults plan for next year's out-of-pocket
+“This project aims to help U.S. adults plan for their yearly out-of-pocket
 healthcare costs using machine learning.”
 
 **Transition:** Introduce the budgeting problem and why it matters.
@@ -98,12 +98,12 @@ healthcare costs using machine learning.”
 
 ### 2 — How much should I set aside for healthcare?
 
-**Takeaway:** People need an estimate of next year's out-of-pocket
+**Takeaway:** People need an estimate of their yearly out-of-pocket
 spending to plan their budget and HSA/FSA contributions.
 
 **On the slide**
 
-- **The challenge:** Difficult to plan next year's out-of-pocket costs and HSA/FSA
+- **The challenge:** Difficult to plan yearly out-of-pocket costs and HSA/FSA
   contributions.
 - **The aim:** A useful ballpark estimate from questions people can answer from
   memory.
@@ -123,8 +123,8 @@ or FSA, accounts that offer tax benefits for setting aside money for healthcare.
 But how do you know how much healthcare you're going to need next year? Even
 for planned care, working out what you'll actually pay can be cumbersome.
 
-This project aims to provide a quick and useful ballpark estimate for next
-year's out-of-pocket costs, using questions people can answer from memory,
+This project aims to provide a quick and useful ballpark estimate for yearly
+out-of-pocket costs, using questions people can answer from memory,
 without researching procedure costs or digging through medical records.”
 
 **Transition:** Explain the dataset that makes this target measurable.
@@ -187,7 +187,7 @@ Data leakage risk: I prioritized measurements taken early in the year, typically
 around February or March, although some households were interviewed later. This
 is less concerning for relatively stable features such as sex, age, education,
 and chronic conditions. Insurance status, family income, and self-rated health
-are more exposed to this risk. Its impact on next-year forecasting performance
+are more exposed to this risk. Its impact on the app's prediction performance
 is difficult to quantify and would require a separate analysis.
 
 **Transition:** Show why the spending distribution makes this task difficult.
@@ -690,8 +690,8 @@ run along the bottom. Keep this slide visible during questions.
 **Speaker notes — 0:40 (rehearsed)**
 
 “My main takeaway from this project is that medical cost planning needs more
-than a single cost estimate. People also need to understand how much next
-year’s costs could vary, so they can better prepare for a higher-cost year.
+than a single cost estimate. People also need to understand how much their
+yearly costs could vary, so they can better prepare for a higher-cost year.
 The Medical Cost Planner also helps users understand which answers shaped their
 estimate and how it compares with typical costs for other people.
 
@@ -1170,7 +1170,7 @@ change in MdAE from training to validation.”
 “I evaluated six model architectures and compared their performance with a
 median benchmark and a large language model benchmark.
 
-For most specialist models, median absolute error was around $200, but mean
+For every specialist model, median absolute error was under $300, but mean
 absolute error was around $1,000, meaning that some predictions missed by much
 more than the typical one.
 

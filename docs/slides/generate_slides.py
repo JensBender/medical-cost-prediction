@@ -319,7 +319,7 @@ def build_presentation():
     problem = new_slide(presentation, storyboard, "2",
                         "How much should I set aside for healthcare?")
     text(problem, "Challenge label", "The challenge", 72, 520, 556, 36, 30, bold=True)
-    text(problem, "Budgeting challenge", "Difficult to plan next year's out-of-pocket\n"
+    text(problem, "Budgeting challenge", "Difficult to plan yearly out-of-pocket\n"
          "costs and HSA/FSA contributions.", 72, 560, 556, 72, 30)
     text(problem, "Aim label", "The aim", 652, 520, 556, 36, 30, bold=True)
     text(problem, "Intended estimate", "A useful ballpark estimate from questions "
