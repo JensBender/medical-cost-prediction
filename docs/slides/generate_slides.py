@@ -1,25 +1,14 @@
-"""Generate the presentation from the storyboard and image assets.
-
-PowerPoint generation needs only python-pptx. Optional PNG previews use the
-bundled presentation renderer supplied by ChatGPT or Codex.
-"""
+"""Generate the presentation from the storyboard and image assets."""
 
 import argparse
 from copy import deepcopy
-import json
-import os
 from pathlib import Path
 import re
-import subprocess
 
 from PIL import Image
 from lxml import etree
 from pptx import Presentation
-from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
-from pptx.enum.chart import (
-    XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION, XL_TICK_MARK,
-)
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
@@ -30,7 +19,6 @@ from pptx.util import Inches, Pt
 
 SLIDES_DIR = Path(__file__).resolve().parent
 WORKSPACE_DIR = SLIDES_DIR.parent.parent
-SLIDE_IDS = [str(number) for number in range(1, 13)] + [f"A{number}" for number in range(1, 28)]
 FONT = "Arial"
 BACKGROUND = "FFFFFF"
 INK = "163846"
@@ -41,7 +29,7 @@ RULE = "D8E5E5"
 
 
 def pixels(value):
-    """Convert the original generator's 96-DPI coordinates to slide units."""
+    """Convert 96-DPI layout coordinates on a 1280×720 slide to slide units."""
     return Inches(value / 96)
 
 
@@ -108,7 +96,7 @@ def new_slide(presentation, storyboard, slide_id, title=None, *, two_lines=False
     slide.background.fill.fore_color.rgb = RGBColor.from_string(BACKGROUND)
     if title is not None:
         text(slide, f"{slide_id} title", title, 72, 48, 1136,
-             112 if two_lines else 66, 44 if slide_id.isdigit() else 46, bold=True)
+             112 if two_lines else 66, 44, bold=True)
     if slide_id != "1":
         text(slide, "Slide ID", slide_id, 1166, 675, 42, 22, 16,
              color=SECONDARY, alignment=PP_ALIGN.RIGHT)
@@ -116,18 +104,58 @@ def new_slide(presentation, storyboard, slide_id, title=None, *, two_lines=False
     return slide
 
 
-def footnote(slide, value):
-    text(slide, "Scope", value, 72, 674, 1070, 24, 18, color=SECONDARY)
+def add_bullet(paragraph, char="•"):
+    """Add a native bullet so wrapped lines stay aligned with the text."""
+    properties = paragraph._p.get_or_add_pPr()
+    properties.set("marL", str(pixels(24)))
+    properties.set("indent", str(-pixels(16)))
+    bullet_font = OxmlElement("a:buFont")
+    bullet_font.set("typeface", FONT)
+    bullet = OxmlElement("a:buChar")
+    bullet.set("char", char)
+    properties.append(bullet_font)
+    properties.append(bullet)
 
 
-def rect(slide, name, x, y, width, height, fill):
+def labeled_bullets(slide, name, items, x, y, width, height, size, space_after):
+    """Add a bulleted list of (bold label, regular text) pairs."""
+    shape = text(slide, name, "", x, y, width, height, size)
+    for index, (label, value) in enumerate(items):
+        paragraph = (shape.text_frame.paragraphs[0] if index == 0
+                     else shape.text_frame.add_paragraph())
+        paragraph.space_before = Pt(0)
+        paragraph.space_after = Pt(space_after)
+        style_font(paragraph.font, size)
+        add_bullet(paragraph)
+        for content, bold in ((label, True), (value, False)):
+            run = paragraph.add_run()
+            run.text = content
+            style_font(run.font, size, bold=bold)
+    return shape
+
+
+def back_link(slide, target, x=72, y=674, size=18, height=24):
+    link = text(slide, "Back link", "Back", x, y, 100, height, size,
+                color=SECONDARY, underline=True)
+    link.click_action.target_slide = target
+    return link
+
+
+def rect(slide, name, x, y, width, height, fill=None):
+    """Add a filled rectangle, or a thin outline when no fill is given."""
     shape = slide.shapes.add_shape(
         MSO_SHAPE.RECTANGLE, pixels(x), pixels(y), pixels(width), pixels(height)
     )
     shape.name = name
-    shape.fill.solid()
-    shape.fill.fore_color.rgb = RGBColor.from_string(fill)
-    shape.line.fill.background()
+    if fill is None:
+        shape.fill.background()
+        shape.line.color.rgb = RGBColor.from_string(RULE)
+        shape.line.width = Pt(1)
+        shape._element.spPr.append(OxmlElement("a:effectLst"))
+    else:
+        shape.fill.solid()
+        shape.fill.fore_color.rgb = RGBColor.from_string(fill)
+        shape.line.fill.background()
     return shape
 
 
@@ -146,24 +174,51 @@ def picture(slide, path, alt, x, y, width, height):
     return shape
 
 
-def cell_borders(cell):
+def figure_slide(presentation, storyboard, slide_id, path, alt, back_to, *,
+                 box=(0, 0, 1280, 720), top=None, back_x=20):
+    """Add an appendix slide showing one figure with a Back link."""
+    slide = new_slide(presentation, storyboard, slide_id)
+    figure = picture(slide, path, alt, *box)
+    if top is not None:
+        figure.top = pixels(top)
+    back_link(slide, back_to, x=back_x)
+    return slide
+
+
+def cell_borders(cell, visible=True):
     # python-pptx does not expose table-cell borders through its public API.
     properties = cell._tc.get_or_add_tcPr()
     for edge in ("lnL", "lnR", "lnT", "lnB"):
         line = OxmlElement(f"a:{edge}")
-        line.set("w", str(font_size(1)))
-        fill = OxmlElement("a:solidFill")
-        color = OxmlElement("a:srgbClr")
-        color.set("val", RULE)
-        fill.append(color)
-        line.append(fill)
-        dash = OxmlElement("a:prstDash")
-        dash.set("val", "solid")
-        line.append(dash)
+        if visible:
+            line.set("w", str(font_size(1)))
+            fill = OxmlElement("a:solidFill")
+            color = OxmlElement("a:srgbClr")
+            color.set("val", RULE)
+            fill.append(color)
+            line.append(fill)
+            dash = OxmlElement("a:prstDash")
+            dash.set("val", "solid")
+            line.append(dash)
+        else:
+            line.append(OxmlElement("a:noFill"))
         properties.append(line)
 
 
-def native_table(slide, values, y, widths, row_height=66, *, result_column=False):
+def bold_estimates(cells, size=26):
+    """Bold each cell's estimate and leave its bracketed interval regular."""
+    for cell in cells:
+        paragraph = cell.text_frame.paragraphs[0]
+        estimate, interval = paragraph.text.split(" [", 1)
+        paragraph.clear()
+        for content, bold in ((estimate, True), (f" [{interval}", False)):
+            run = paragraph.add_run()
+            run.text = content
+            style_font(run.font, size, bold=bold)
+
+
+def native_table(slide, values, y, widths, row_height=66, *, result_column=False,
+                 borders=True):
     table = slide.shapes.add_table(
         len(values), len(widths), pixels(72), pixels(y), pixels(sum(widths)),
         pixels(48 + row_height * (len(values) - 1)),
@@ -195,100 +250,27 @@ def native_table(slide, values, y, widths, row_height=66, *, result_column=False
             for run in paragraph.runs:
                 style_font(run.font, size, bold=row_index == 0 or is_result,
                            color=TEAL if is_result else INK)
-            cell_borders(cell)
+            cell_borders(cell, borders)
     return table
 
 
-def survey_bullets(slide):
-    shape = text(slide, "Survey and project data", "", 72, 148, 744, 500, 30)
-    items = [
-        ("MEPS:", " Medical Expenditure Panel Survey"),
-        ("Data:", " 2023 Household Component (HC-251)"),
-        ("Sample:", " 14,768 representing ~260 million U.S. adults"),
-        ("Target:", " Annual out-of-pocket healthcare costs"),
-        ("Features:", " 26 inputs across demographics, socioeconomics, "
-         "health profile, chronic conditions, and limitations"),
-        ("Survey weights:", " Used in EDA, model training, and evaluation "
-         "to reflect the population"),
-    ]
-    for index, (label, value) in enumerate(items):
-        paragraph = (shape.text_frame.paragraphs[0] if index == 0
-                     else shape.text_frame.add_paragraph())
-        paragraph.space_before = Pt(0)
-        paragraph.space_after = Pt(18)
-        style_font(paragraph.font, 30)
-        # Native bullets keep wrapped lines aligned with the text.
-        properties = paragraph._p.get_or_add_pPr()
-        properties.set("marL", str(Pt(18)))
-        properties.set("indent", str(-Pt(12)))
-        bullet_font = OxmlElement("a:buFont")
-        bullet_font.set("typeface", FONT)
-        bullet = OxmlElement("a:buChar")
-        bullet.set("char", "•")
-        properties.append(bullet_font)
-        properties.append(bullet)
-        for content, bold in ((label, True), (value, False)):
-            run = paragraph.add_run()
-            run.text = content
-            style_font(run.font, 30, bold=bold)
-
-
-def native_chart(slide, categories, values, name, x, y, width, height, *,
-                 horizontal=False, color=INK, gap_width=140):
-    chart_data = CategoryChartData()
-    chart_data.categories = categories
-    chart_data.add_series(name, values, number_format="0.0%")
-    chart_type = (XL_CHART_TYPE.BAR_CLUSTERED if horizontal
-                  else XL_CHART_TYPE.COLUMN_CLUSTERED)
-    shape = slide.shapes.add_chart(
-        chart_type, pixels(x), pixels(y), pixels(width), pixels(height), chart_data
-    )
-    shape.name = name
-    chart = shape.chart
-    # Normalize python-pptx's signed axis IDs for renderers that require unsigned IDs.
-    for axis_id in chart._chartSpace.xpath(".//c:axId | .//c:crossAx"):
-        axis_id.set("val", str(int(axis_id.get("val")) % (2 ** 32)))
-    style_font(chart.font, 24)
-    chart.has_legend = False
-    chart.has_title = False
-    plot = chart.plots[0]
-    plot.gap_width = gap_width
-    plot.has_data_labels = True
-    plot.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
-    plot.data_labels.show_value = True
-    plot.data_labels.show_category_name = False
-    plot.data_labels.show_series_name = False
-    plot.data_labels.show_legend_key = False
-    plot.data_labels.number_format = "0.0%"
-    plot.data_labels.number_format_is_linked = False
-    style_font(plot.data_labels.font, 27 if horizontal else 28, bold=True)
-    series = chart.series[0]
-    series.format.fill.solid()
-    series.format.fill.fore_color.rgb = RGBColor.from_string(color)
-    series.format.line.fill.background()
-    category_axis, value_axis = chart.category_axis, chart.value_axis
-    style_font(category_axis.tick_labels.font, 25 if horizontal else 24)
-    style_font(value_axis.tick_labels.font, 22 if horizontal else 20)
-    category_axis.has_major_gridlines = False
-    value_axis.minimum_scale = 0
-    value_axis.maximum_scale = 0.6 if horizontal else 1
-    value_axis.major_unit = 0.2 if horizontal else 0.25
-    value_axis.tick_labels.number_format = "0%"
-    value_axis.tick_labels.number_format_is_linked = False
-    value_axis.has_major_gridlines = True
-    value_axis.major_gridlines.format.line.color.rgb = RGBColor.from_string(RULE)
-    value_axis.major_gridlines.format.line.width = font_size(1)
-    for axis in (category_axis, value_axis):
-        axis.major_tick_mark = XL_TICK_MARK.NONE
-        axis.minor_tick_mark = XL_TICK_MARK.NONE
-        axis.format.line.color.rgb = RGBColor.from_string(RULE)
-        axis.format.line.width = font_size(1)
-    if horizontal:
-        # Keep the first category at the top, matching the original slide.
-        category_axis.reverse_order = True
-        series.points[0].format.fill.solid()
-        series.points[0].format.fill.fore_color.rgb = RGBColor.from_string("A7B6BC")
-    return chart
+def plain_table(slide, name, rows, x, y, widths, row_height):
+    """Add a header-less, borderless table with right-aligned values."""
+    table = native_table(slide, rows, y, widths, row_height, borders=False)
+    slide.shapes[-1].name = name
+    slide.shapes[-1].left = pixels(x)
+    table.rows[0].height = pixels(row_height)
+    for row in table.rows:
+        for column_index, cell in enumerate(row.cells):
+            cell.fill.fore_color.rgb = RGBColor.from_string(BACKGROUND)
+            cell.margin_left = cell.margin_right = 0
+            cell.margin_top = cell.margin_bottom = pixels(4)
+            paragraph = cell.text_frame.paragraphs[0]
+            paragraph.alignment = PP_ALIGN.RIGHT if column_index else PP_ALIGN.LEFT
+            style_font(paragraph.font, 26)
+            for run in paragraph.runs:
+                style_font(run.font, 26)
+    return table
 
 
 def build_presentation():
@@ -336,7 +318,16 @@ def build_presentation():
 
     data = new_slide(presentation, storyboard, "3",
                      "MEPS links accessible inputs to observed spending")
-    survey_bullets(data)
+    labeled_bullets(data, "Survey and project data", [
+        ("MEPS:", " Medical Expenditure Panel Survey"),
+        ("Data:", " 2023 Household Component (HC-251)"),
+        ("Sample:", " 14,768 representing ~260 million U.S. adults"),
+        ("Target:", " Annual out-of-pocket healthcare costs"),
+        ("Features:", " 26 inputs across demographics, socioeconomics, "
+         "health profile, chronic conditions, and limitations"),
+        ("Survey weights:", " Used in EDA, model training, and evaluation "
+         "to reflect the population"),
+    ], 72, 148, 744, 500, 30, space_after=18)
     picture(data, SLIDES_DIR / "assets/household-survey.png",
             "Illustration of a household survey interview: a respondent shows an empty "
             "wallet beside bills, while an interviewer listens with a laptop.",
@@ -351,9 +342,8 @@ def build_presentation():
                                   340, 674, 90, 24, 18,
                                   color=SECONDARY, underline=True)
 
-    distribution = new_slide(presentation, storyboard, "4")
-    text(distribution, "4 title", "Out-of-pocket costs: 20% of adults account for ~80%",
-         72, 48, 1136, 66, 44, bold=True)
+    distribution = new_slide(presentation, storyboard, "4",
+                             "Out-of-pocket costs: 20% of adults account for ~80%")
     lorenz_path = WORKSPACE_DIR / "figures/eda/lorenz_curve.png"
     with Image.open(lorenz_path) as lorenz_image:
         image_width, image_height = lorenz_image.size
@@ -429,33 +419,13 @@ def build_presentation():
     text(selection, "Validation note", "Note: Survey-weighted validation metrics. "
          "Overfitting is the percentage change in MdAE from training to validation.",
          72, 402, 1136, 24, 18, color=SECONDARY)
-    selection_bullets = text(selection, "Model selection rationale", "",
-                             72, 456, 1136, 180, 26)
-    for index, (label, value) in enumerate([
+    labeled_bullets(selection, "Model selection rationale", [
         ("Elastic Net:", " Lowest MdAE, but increasingly underpredicts and never "
          "predicts over ~$217."),
         ("Choose XGBoost:", " Less systematic underprediction and predicts up to ~$2,100."),
         ("Switch to quantile regression:", " Errors generally widen at higher predicted "
          "costs, so add budgeting ranges to communicate that uncertainty."),
-    ]):
-        paragraph = (selection_bullets.text_frame.paragraphs[0] if index == 0
-                     else selection_bullets.text_frame.add_paragraph())
-        paragraph.space_before = Pt(0)
-        paragraph.space_after = Pt(10)
-        style_font(paragraph.font, 26)
-        properties = paragraph._p.get_or_add_pPr()
-        properties.set("marL", str(Pt(18)))
-        properties.set("indent", str(-Pt(12)))
-        bullet_font = OxmlElement("a:buFont")
-        bullet_font.set("typeface", FONT)
-        bullet = OxmlElement("a:buChar")
-        bullet.set("char", "•")
-        properties.append(bullet_font)
-        properties.append(bullet)
-        for content, bold in ((label, True), (value, False)):
-            run = paragraph.add_run()
-            run.text = content
-            style_font(run.font, 26, bold=bold)
+    ], 72, 456, 1136, 180, 26, space_after=10)
     text(selection, "Model selection appendix label", "Appendix:",
          72, 674, 90, 24, 18, color=SECONDARY)
     baseline_appendix_link = text(
@@ -510,9 +480,8 @@ def build_presentation():
     text(quantiles, "Upper coverage target", "Targets 90% coverage", 848, 496, 360, 40, 28,
          color=SECONDARY, alignment=PP_ALIGN.CENTER)
 
-    results = new_slide(presentation, storyboard, "8")
-    text(results, "8 title", "XGBoost quantile audit: all release gates passed",
-         72, 48, 1136, 66, 44, bold=True)
+    results = new_slide(presentation, storyboard, "8",
+                        "XGBoost quantile audit: all release gates passed")
     results_table = native_table(results, [
         ["Test metric", "Estimate (95% CI)", "Release gate"],
         ["Plan-around estimate (q50): MdAE", "$240 [$215, $279]", "< $500"],
@@ -521,16 +490,7 @@ def build_presentation():
         ["Typical range (q25–q75): mean width", "$912 [$875, $955]", "< $1,500"],
         ["Safety cushion (q50–q90): mean width", "$2,032 [$1,964, $2,108]", "< $3,500"],
     ], 136, [568, 336, 232], row_height=58, result_column=True)
-    for row in list(results_table.rows)[1:]:
-        paragraph = row.cells[1].text_frame.paragraphs[0]
-        estimate, interval = paragraph.text.split(" [", 1)
-        paragraph.clear()
-        run = paragraph.add_run()
-        run.text = estimate
-        style_font(run.font, 26, bold=True)
-        run = paragraph.add_run()
-        run.text = f" [{interval}"
-        style_font(run.font, 26)
+    bold_estimates(row.cells[1] for row in list(results_table.rows)[1:])
     text(results, "Test metrics note", "Note: Survey-weighted test metrics. "
          "95% percentile bootstrap confidence intervals from 1,000 resamples of "
          "test-set rows.", 72, 486, 1136, 24, 18, color=SECONDARY)
@@ -544,15 +504,7 @@ def build_presentation():
         bullet_shape = text(results, f"Audit summary {index + 1}",
                             [(label, True), detail], 72, 542 + index * 58,
                             1136, 36, 26)
-        properties = bullet_shape.text_frame.paragraphs[0]._p.get_or_add_pPr()
-        properties.set("marL", str(Pt(18)))
-        properties.set("indent", str(-Pt(12)))
-        bullet_font = OxmlElement("a:buFont")
-        bullet_font.set("typeface", FONT)
-        bullet = OxmlElement("a:buChar")
-        bullet.set("char", "•")
-        properties.append(bullet_font)
-        properties.append(bullet)
+        add_bullet(bullet_shape.text_frame.paragraphs[0])
     text(results, "Audit appendix label", "Appendix:",
          72, 674, 88, 24, 18, color=SECONDARY)
     audit_appendix_links = text(
@@ -578,14 +530,7 @@ def build_presentation():
                 "Close-up illustration of the example user reacting wryly to a medical "
                 "bill on the right, with a pharmacy bag on the left.",
                 992.428, 496.668, 139.956, 139.956)
-        example_border = slide.shapes.add_shape(
-            MSO_SHAPE.RECTANGLE, pixels(48), pixels(118), pixels(1184), pixels(520),
-        )
-        example_border.name = "Prediction output border"
-        example_border.fill.background()
-        example_border.line.color.rgb = RGBColor.from_string(RULE)
-        example_border.line.width = Pt(1)
-        example_border._element.spPr.append(OxmlElement("a:effectLst"))
+        rect(slide, "Prediction output border", 48, 118, 1184, 520)
     text(example, "Output heading", "Your estimated yearly out-of-pocket costs",
          72, 132, 1136, 38, 28, bold=True)
     for slide, label_y, value_y, value_size in (
@@ -621,69 +566,29 @@ def build_presentation():
         expand_link.click_action.target_slide = expanded
     text(expanded, "Comparison heading", "How you compare to others",
          720, 272, 488, 36, 26, bold=True)
-    comparison_rows = [
+    plain_table(expanded, "Cost comparison table", [
         ("Your plan-around estimate", "$895"),
         ("Typical American", "$268"),
         ("Typical for ages 65+", "$657"),
-    ]
-    comparison_table = native_table(expanded, comparison_rows, 316, [350, 138], row_height=46)
-    expanded.shapes[-1].name = "Cost comparison table"
-    expanded.shapes[-1].left = pixels(720)
-    comparison_table.rows[0].height = pixels(46)
-    for row_index, row_values in enumerate(comparison_rows):
-        for column_index, value in enumerate(row_values):
-            cell = comparison_table.cell(row_index, column_index)
-            cell.fill.fore_color.rgb = RGBColor.from_string(BACKGROUND)
-            cell.margin_left = cell.margin_right = 0
-            cell.margin_top = cell.margin_bottom = pixels(4)
-            for edge in ("lnL", "lnR", "lnT", "lnB"):
-                line = cell._tc.get_or_add_tcPr().find(qn(f"a:{edge}"))
-                for child in list(line):
-                    line.remove(child)
-                line.append(OxmlElement("a:noFill"))
-            paragraph = cell.text_frame.paragraphs[0]
-            paragraph.alignment = PP_ALIGN.RIGHT if column_index else PP_ALIGN.LEFT
-            style_font(paragraph.font, 26)
-            for run in paragraph.runs:
-                style_font(run.font, 26)
+    ], 720, 316, [350, 138], row_height=46)
 
     text(expanded, "SHAP heading", "Which answers shaped your estimate?",
          72, 272, 536, 36, 26, bold=True)
-    shap_rows = [
+    shap_table = plain_table(expanded, "SHAP contributions table", [
         ("Arthritis: Yes", "↑ +$124"),
         ("Joint pain: Yes", "↑ +$110"),
         ("High blood pressure: Yes", "↑ +$94"),
         ("Age: 69", "↑ +$92"),
         ("Insurance: Any private", "↑ +$80"),
-    ]
-    shap_table = native_table(expanded, shap_rows, 316, [350, 138], row_height=52)
-    expanded.shapes[-1].name = "SHAP contributions table"
-    shap_table.rows[0].height = pixels(52)
-    for row_index, row_values in enumerate(shap_rows):
-        for column_index, value in enumerate(row_values):
-            cell = shap_table.cell(row_index, column_index)
-            cell.fill.fore_color.rgb = RGBColor.from_string(BACKGROUND)
-            cell.margin_left = cell.margin_right = 0
-            cell.margin_top = cell.margin_bottom = pixels(4)
-            for edge in ("lnL", "lnR", "lnT", "lnB"):
-                line = cell._tc.get_or_add_tcPr().find(qn(f"a:{edge}"))
-                for child in list(line):
-                    line.remove(child)
-                line.append(OxmlElement("a:noFill"))
-            paragraph = cell.text_frame.paragraphs[0]
-            paragraph.clear()
-            paragraph.alignment = PP_ALIGN.RIGHT if column_index else PP_ALIGN.LEFT
-            size = 26
-            if column_index == 0:
-                feature, answer = value.split(":", 1)
-                for content, is_bold in ((feature + ":", True), (answer, False)):
-                    run = paragraph.add_run()
-                    run.text = content
-                    style_font(run.font, size, bold=is_bold)
-            else:
-                run = paragraph.add_run()
-                run.text = value
-                style_font(run.font, size)
+    ], 72, 316, [350, 138], row_height=52)
+    for row in shap_table.rows:
+        paragraph = row.cells[0].text_frame.paragraphs[0]
+        feature, answer = paragraph.text.split(":", 1)
+        paragraph.clear()
+        for content, bold in ((f"{feature}:", True), (answer, False)):
+            run = paragraph.add_run()
+            run.text = content
+            style_font(run.font, 26, bold=bold)
 
     text(expanded, "SHAP appendix label", "Appendix:",
          72, 674, 86, 24, 18, color=SECONDARY)
@@ -722,20 +627,9 @@ def build_presentation():
     ):
         section = text(next_steps, name, content, 72 + 32 * level, y,
                        696 - 32 * level, height, 30 if level else 32, bold=not level)
-        for index, paragraph in enumerate(section.text_frame.paragraphs):
-            paragraph.level = level
-            properties = paragraph._p.get_or_add_pPr()
-            properties.set("marL", str(pixels(24)))
-            properties.set("indent", str(-pixels(16) if index == 0 else 0))
-            if index == 0:
-                bullet_font = OxmlElement("a:buFont")
-                bullet_font.set("typeface", FONT)
-                bullet = OxmlElement("a:buChar")
-                bullet.set("char", "◦" if level else "•")
-                properties.append(bullet_font)
-                properties.append(bullet)
-            else:
-                properties.append(OxmlElement("a:buNone"))
+        paragraph = section.text_frame.paragraphs[0]
+        paragraph.level = level
+        add_bullet(paragraph, "◦" if level else "•")
 
     for badge_names, y in (
         (("python", "pandas", "matplotlib", "scikit-learn"), 286),
@@ -756,9 +650,8 @@ def build_presentation():
             "Hugging Face Spaces page with Gradio-style controls, connected to "
             "a cloud-hosting symbol centered above the laptop.", 829, 134, 350, 492)
 
-    closing = new_slide(presentation, storyboard, "12")
-    text(closing, "Closing takeaway", "Medical cost planning needs more than one estimate",
-         72, 48, 1136, 66, 44, bold=True)
+    closing = new_slide(presentation, storyboard, "12",
+                        "Medical cost planning needs more than one estimate")
     picture(closing, SLIDES_DIR / "assets/example-user-planning.png",
             "The example user smiles beside a computer showing Medical Cost "
             "Planner in a Hugging Face Spaces page with Gradio-style controls "
@@ -802,29 +695,24 @@ def build_presentation():
     for run_index in (1, 3, 5, 7):
         data_runs[run_index].font.underline = True
 
-    healthcare_overview = new_slide(presentation, storyboard, "A1")
-    picture(healthcare_overview, WORKSPACE_DIR / "assets/infographic_healthcare_costs.png",
-            "Overview of U.S. healthcare payments, out-of-pocket costs, insurance "
-            "terms, HSA/FSA planning, and the project target.", 20, 0, 1240, 660)
-    healthcare_return_link = text(
-        healthcare_overview, "Return to problem statement", "Back",
-        72, 674, 800, 24, 18, color=SECONDARY, underline=True,
+    healthcare_overview = figure_slide(
+        presentation, storyboard, "A1",
+        WORKSPACE_DIR / "assets/infographic_healthcare_costs.png",
+        "Overview of U.S. healthcare payments, out-of-pocket costs, insurance "
+        "terms, HSA/FSA planning, and the project target.", problem,
+        box=(20, 0, 1240, 660), back_x=72,
     )
     healthcare_appendix_link.click_action.target_slide = healthcare_overview
-    healthcare_return_link.click_action.target_slide = problem
 
-    meps_overview = new_slide(presentation, storyboard, "A2")
-    picture(meps_overview, WORKSPACE_DIR / "assets/infographic_meps_data.jpg",
-            "MEPS household, provider, and employer survey components and the 2023 "
-            "data used in this project.", 20, 0, 1240, 660)
-    return_link = text(meps_overview, "Return to data slide", "Back",
-                       72, 674, 800, 24, 18, color=SECONDARY, underline=True)
+    meps_overview = figure_slide(
+        presentation, storyboard, "A2", WORKSPACE_DIR / "assets/infographic_meps_data.jpg",
+        "MEPS household, provider, and employer survey components and the 2023 "
+        "data used in this project.", data, box=(20, 0, 1240, 660), back_x=72,
+    )
     appendix_link.click_action.target_slide = meps_overview
-    return_link.click_action.target_slide = data
 
-    feature_values = new_slide(presentation, storyboard, "A3")
-    text(feature_values, "A3 title", "Preprocessor input features",
-         72, 48, 1136, 66, 44, bold=True)
+    feature_values = new_slide(presentation, storyboard, "A3",
+                               "Preprocessor input features")
     feature_values_table = native_table(feature_values, [
         ["Feature", "Type", "Possible values"],
         ["Age", "Numerical", "18\u201385 years"],
@@ -840,9 +728,8 @@ def build_presentation():
         ["Mental health", "Numerical", "1 = Excellent, 2 = Very good, 3 = Good, 4 = Fair, 5 = Poor"],
     ], 142, [270, 160, 706], row_height=42)
 
-    feature_answers = new_slide(presentation, storyboard, "A4")
-    text(feature_answers, "A4 title", "Preprocessor input features: yes/no",
-         72, 48, 1136, 66, 44, bold=True)
+    feature_answers = new_slide(presentation, storyboard, "A4",
+                                "Preprocessor input features: yes/no")
     feature_answers_table = native_table(feature_answers, [
         ["Feature group", "Features"],
         ["Chronic conditions", "High blood pressure, high cholesterol, diabetes,\n"
@@ -868,11 +755,7 @@ def build_presentation():
                     for run in paragraph.runs:
                         style_font(run.font, 24, bold=row_index == 0 or is_group)
     for feature_slide in (feature_values, feature_answers):
-        feature_return_link = text(
-            feature_slide, "Return to data slide", "Back",
-            72, 674, 800, 24, 18, color=SECONDARY, underline=True,
-        )
-        feature_return_link.click_action.target_slide = data
+        back_link(feature_slide, data)
     features_appendix_link.click_action.target_slide = feature_values
 
     outliers = new_slide(
@@ -905,55 +788,35 @@ def build_presentation():
          [("Treatment: ", True),
           ("Retained all outliers as plausible, valuable training examples.", False)],
          72, 583.56, 1136, 42, 30)
-    outlier_return_link = text(
-        outliers, "Return to cost distribution", "Back",
-        72, 674, 800, 24, 18, color=SECONDARY, underline=True,
-    )
+    back_link(outliers, distribution)
     outlier_appendix_link.click_action.target_slide = outliers
-    outlier_return_link.click_action.target_slide = distribution
-    for slide_id, filename, description in [
-        ("A6", "numerical_distributions.png", "Population distributions of age, "
-         "family size, physical health, and mental health."),
-        ("A7", "categorical_distributions.png", "Population distributions of "
-         "region, marital status, employment, insurance, education, and family income."),
-        ("A8", "binary_distributions.png", "Population distributions of binary "
-         "features, including chronic conditions, limitations, and access to care."),
-    ]:
-        feature_distributions = new_slide(presentation, storyboard, slide_id)
-        picture(feature_distributions, WORKSPACE_DIR / "figures/eda" / filename,
-                description, 0, 0, 1280, 720)
-        distribution_return_link = text(
-            feature_distributions, "Return to cost distribution", "Back",
-            20, 674, 100, 24, 18, color=SECONDARY, underline=True,
-        )
-        distribution_return_link.click_action.target_slide = distribution
-        if slide_id == "A6":
-            distributions_appendix_link.click_action.target_slide = feature_distributions
-    for slide_id, filename, description in [
-        ("A9", "correlation_heatmap.png", "Population Spearman rank correlations "
-         "between out-of-pocket costs and numerical, ordinal, and binary features."),
-        ("A10", "numerical_feature_target_relationships.png", "Relationships between "
-         "out-of-pocket costs and age, family size, physical health, and mental health."),
-        ("A11", "categorical_feature_target_relationships.png", "Out-of-pocket cost "
-         "distributions by region, marital status, employment, insurance, education, "
-         "and family income."),
-        ("A12", "binary_feature_target_relationships.png", "Out-of-pocket cost "
-         "distributions by binary features, including chronic conditions, limitations, "
-         "and access to care."),
-    ]:
-        feature_relationships = new_slide(presentation, storyboard, slide_id)
-        picture(feature_relationships, WORKSPACE_DIR / "figures/eda" / filename,
-                description, 0, 0, 1280, 720)
-        relationships_return_link = text(
-            feature_relationships, "Return to cost distribution", "Back",
-            20, 674, 100, 24, 18, color=SECONDARY, underline=True,
-        )
-        relationships_return_link.click_action.target_slide = distribution
-        if slide_id == "A9":
-            relationships_appendix_link.click_action.target_slide = feature_relationships
-    preparation = new_slide(presentation, storyboard, "A13")
-    text(preparation, "A13 title", "Data preparation",
-         72, 48, 1136, 66, 44, bold=True)
+    eda_slides = {
+        slide_id: figure_slide(presentation, storyboard, slide_id,
+                               WORKSPACE_DIR / "figures/eda" / filename,
+                               description, distribution)
+        for slide_id, filename, description in [
+            ("A6", "numerical_distributions.png", "Population distributions of age, "
+             "family size, physical health, and mental health."),
+            ("A7", "categorical_distributions.png", "Population distributions of "
+             "region, marital status, employment, insurance, education, and family income."),
+            ("A8", "binary_distributions.png", "Population distributions of binary "
+             "features, including chronic conditions, limitations, and access to care."),
+            ("A9", "correlation_heatmap.png", "Population Spearman rank correlations "
+             "between out-of-pocket costs and numerical, ordinal, and binary features."),
+            ("A10", "numerical_feature_target_relationships.png", "Relationships between "
+             "out-of-pocket costs and age, family size, physical health, and mental health."),
+            ("A11", "categorical_feature_target_relationships.png", "Out-of-pocket cost "
+             "distributions by region, marital status, employment, insurance, education, "
+             "and family income."),
+            ("A12", "binary_feature_target_relationships.png", "Out-of-pocket cost "
+             "distributions by binary features, including chronic conditions, limitations, "
+             "and access to care."),
+        ]
+    }
+    distributions_appendix_link.click_action.target_slide = eda_slides["A6"]
+    relationships_appendix_link.click_action.target_slide = eda_slides["A9"]
+
+    preparation = new_slide(presentation, storyboard, "A13", "Data preparation")
     text(preparation, "Preparation heading", "Prepare MEPS data",
          72, 148, 1136, 42, 30, bold=True)
     text(preparation, "Preparation steps", "Select variables and adults, "
@@ -980,16 +843,10 @@ def build_presentation():
     text(preparation, "Split allocation",
          "Random split within each group: 80% train, 10% validation, 10% test",
          72, 554.31, 1136, 38, 25)
-    preparation_return_link = text(
-        preparation, "Return to preprocessing pipeline", "Back",
-        72, 674, 800, 24, 18, color=SECONDARY, underline=True,
-    )
+    back_link(preparation, preprocessing)
     preparation_appendix_link.click_action.target_slide = preparation
-    preparation_return_link.click_action.target_slide = preprocessing
 
-    baselines = new_slide(presentation, storyboard, "A14")
-    text(baselines, "A14 title", "Baseline models",
-         72, 48, 1136, 66, 44, bold=True)
+    baselines = new_slide(presentation, storyboard, "A14", "Baseline models")
     baseline_table = native_table(baselines, [
         ["Model", "MdAE", "Overfitting", "MAE"],
         ["Elastic Net", "$163", "+6.6%", "$1,044"],
@@ -1017,16 +874,10 @@ def build_presentation():
     text(baselines, "Validation note", "Note: Survey-weighted validation metrics. "
          "Overfitting is the percentage change in MdAE from training to validation.",
          72, 602, 1136, 24, 18, color=SECONDARY)
-    baseline_return_link = text(
-        baselines, "Return to model selection", "Back",
-        72, 674, 800, 24, 18, color=SECONDARY, underline=True,
-    )
+    back_link(baselines, selection)
     baseline_appendix_link.click_action.target_slide = baselines
-    baseline_return_link.click_action.target_slide = selection
 
-    tuning = new_slide(presentation, storyboard, "A15")
-    text(tuning, "A15 title", "Hyperparameter tuning",
-         72, 48, 1136, 66, 44, bold=True)
+    tuning = new_slide(presentation, storyboard, "A15", "Hyperparameter tuning")
     text(tuning, "Search and selection", "50 configurations per model; "
          "select the lowest weighted validation MdAE", 72, 142, 1136, 42, 28)
     tuning_columns = [
@@ -1059,41 +910,25 @@ def build_presentation():
         for index, parameter in enumerate(parameters):
             text(tuning, f"{model} parameter {index + 1}", parameter,
                  x, 280 + index * 44, width, 34, 24)
-    tuning_return_link = text(
-        tuning, "Return to model selection", "Back",
-        72, 674, 800, 24, 18, color=SECONDARY, underline=True,
-    )
+    back_link(tuning, selection)
     tuning_appendix_link.click_action.target_slide = tuning
-    tuning_return_link.click_action.target_slide = selection
-    residuals = new_slide(presentation, storyboard, "A16")
-    picture(residuals, WORKSPACE_DIR / "figures/evaluation/"
-            "tuned_models_validation_heteroscedasticity.png",
-            "Validation residuals versus predicted costs for tuned Elastic Net, "
-            "Random Forest, and XGBoost, with survey-weighted median residuals "
-            "and interquartile ranges.", 0, 0, 1280, 720)
-    residuals_return_link = text(
-        residuals, "Return to model selection", "Back",
-        20, 674, 100, 24, 18, color=SECONDARY, underline=True,
+    residuals_appendix_link.click_action.target_slide = figure_slide(
+        presentation, storyboard, "A16",
+        WORKSPACE_DIR / "figures/evaluation/tuned_models_validation_heteroscedasticity.png",
+        "Validation residuals versus predicted costs for tuned Elastic Net, "
+        "Random Forest, and XGBoost, with survey-weighted median residuals "
+        "and interquartile ranges.", selection,
     )
-    residuals_appendix_link.click_action.target_slide = residuals
-    residuals_return_link.click_action.target_slide = selection
-    reliability = new_slide(presentation, storyboard, "A17")
-    reliability_plot = picture(reliability, SLIDES_DIR / "assets/"
-            "tuned_models_validation_subgroup_reliability.png",
-            "Survey-weighted validation median absolute errors for tuned Elastic "
-            "Net, Random Forest, and XGBoost across cost tiers, physical health, "
-            "insurance types, and chronic condition counts.", 0, 0, 1280, 720)
-    reliability_plot.top = pixels(32)
-    reliability_return_link = text(
-        reliability, "Return to model selection", "Back",
-        20, 674, 100, 24, 18, color=SECONDARY, underline=True,
+    reliability_appendix_link.click_action.target_slide = figure_slide(
+        presentation, storyboard, "A17",
+        SLIDES_DIR / "assets/tuned_models_validation_subgroup_reliability.png",
+        "Survey-weighted validation median absolute errors for tuned Elastic "
+        "Net, Random Forest, and XGBoost across cost tiers, physical health, "
+        "insurance types, and chronic condition counts.", selection, top=32,
     )
-    reliability_appendix_link.click_action.target_slide = reliability
-    reliability_return_link.click_action.target_slide = selection
 
-    comparison = new_slide(presentation, storyboard, "A18")
-    text(comparison, "A18 title", "XGBoost quantile: value over simple baselines",
-         72, 48, 1136, 66, 44, bold=True)
+    comparison = new_slide(presentation, storyboard, "A18",
+                           "XGBoost quantile: value over simple baselines")
     text(comparison, "Baseline comparison introduction", "Compared XGBoost with "
          "population and age-group baselines based on training quantiles.\n"
          "The clearest gains were in the typical range and safety cushion.",
@@ -1121,39 +956,22 @@ def build_presentation():
                 for run in paragraph.runs:
                     style_font(run.font, 23 if row_index == 0 else 26,
                                bold=row_index == 0)
-    for row in list(comparison_table.rows)[1:]:
-        for cell in list(row.cells)[1:]:
-            paragraph = cell.text_frame.paragraphs[0]
-            estimate, interval = paragraph.text.split(" [", 1)
-            paragraph.clear()
-            run = paragraph.add_run()
-            run.text = estimate
-            style_font(run.font, 26, bold=True)
-            run = paragraph.add_run()
-            run.text = f" [{interval}"
-            style_font(run.font, 26)
+    bold_estimates(cell for row in list(comparison_table.rows)[1:]
+                   for cell in list(row.cells)[1:])
     text(comparison, "Comparison note", "Note: Survey-weighted test metrics. "
          "Skill scores measure the percentage reduction in quantile or interval "
          "loss compared with each baseline.\n"
          "95% percentile bootstrap confidence intervals from 1,000 paired "
          "resamples of test-set rows.",
          72, 594, 1136, 48, 18, color=SECONDARY)
-    comparison_return_link = text(
-        comparison, "Return to final model audit", "Back",
-        72, 674, 100, 24, 18, color=SECONDARY, underline=True,
-    )
-    comparison_return_link.click_action.target_slide = results
+    back_link(comparison, results)
 
-    final_reliability = new_slide(presentation, storyboard, "A19")
-    final_reliability_plot = picture(final_reliability, SLIDES_DIR / "assets/"
-            "xgb_quantile_test_subgroup_reliability.png",
-            "Survey-weighted test median absolute error, coverage, and mean width "
-            "for XGBoost quantile regression across actual-cost and predicted-Q90 tiers.",
-            0, 0, 1280, 660)
-    final_reliability_plot.top = pixels(32)
-    final_reliability_return_link = text(
-        final_reliability, "Return to final model audit", "Back",
-        20, 674, 100, 24, 18, color=SECONDARY, underline=True,
+    final_reliability = figure_slide(
+        presentation, storyboard, "A19",
+        SLIDES_DIR / "assets/xgb_quantile_test_subgroup_reliability.png",
+        "Survey-weighted test median absolute error, coverage, and mean width "
+        "for XGBoost quantile regression across actual-cost and predicted-Q90 tiers.",
+        results, box=(0, 0, 1280, 660), top=32,
     )
     final_fairness = new_slide(presentation, storyboard, "A20")
     final_fairness_plot = picture(final_fairness, SLIDES_DIR / "assets/"
@@ -1162,10 +980,8 @@ def build_presentation():
             "for XGBoost quantile regression across mental health, family income, "
             "and education groups.", 32, 0, 1216, 704)
     final_fairness_plot.top = pixels(16)
-    final_fairness_return_link = text(
-        final_fairness, "Return to final model audit", "Back",
-        20, 684, 100, 18, 14, color=SECONDARY, underline=True,
-    )
+    # The tall figure leaves room for a smaller footer only.
+    back_link(final_fairness, results, x=20, y=684, size=14, height=18)
     fairness_slide_id = next(shape for shape in final_fairness.shapes if shape.name == "Slide ID")
     fairness_slide_id.top = pixels(684)
     fairness_slide_id.height = pixels(18)
@@ -1180,8 +996,6 @@ def build_presentation():
         hyperlink.set(qn("r:id"), results.part.relate_to(target.part, RT.SLIDE))
         hyperlink.set("action", "ppaction://hlinksldjump")
         run._r.get_or_add_rPr().append(hyperlink)
-    final_reliability_return_link.click_action.target_slide = results
-    final_fairness_return_link.click_action.target_slide = results
 
     shap_details = new_slide(presentation, storyboard, "A21",
                              "SHAP explains how answers shape predictions")
@@ -1200,28 +1014,13 @@ def build_presentation():
         section = text(shap_details, heading, [(f"{heading}:", True), f" {lines[0]}"],
                        72, y, 680, height, 28)
         paragraph = section.text_frame.paragraphs[0]
-        properties = paragraph._p.get_or_add_pPr()
-        properties.set("marL", str(pixels(24)))
-        properties.set("indent", str(-pixels(16)))
-        bullet_font = OxmlElement("a:buFont")
-        bullet_font.set("typeface", FONT)
-        bullet = OxmlElement("a:buChar")
-        bullet.set("char", "•")
-        properties.append(bullet_font)
-        properties.append(bullet)
+        add_bullet(paragraph)
         for line in lines[1:]:
             paragraph.add_line_break()
             run = paragraph.add_run()
             run.text = line
             style_font(run.font, 28)
-    shap_example_border = shap_details.shapes.add_shape(
-        MSO_SHAPE.RECTANGLE, pixels(784), pixels(148), pixels(448), pixels(276),
-    )
-    shap_example_border.name = "SHAP example border"
-    shap_example_border.fill.background()
-    shap_example_border.line.color.rgb = RGBColor.from_string(RULE)
-    shap_example_border.line.width = Pt(1)
-    shap_example_border._element.spPr.append(OxmlElement("a:effectLst"))
+    rect(shap_details, "SHAP example border", 784, 148, 448, 276)
     shap_example = deepcopy(next(shape for shape in expanded.shapes
                                 if shape.name == "SHAP contributions table")._element)
     shap_details.shapes._spTree.insert_element_before(shap_example, "p:extLst")
@@ -1240,10 +1039,8 @@ def build_presentation():
     picture(shap_details, SLIDES_DIR / "assets/example-user.png",
             "The same example user shown on slides 9 and 10, holding a medical bill "
             "and pharmacy bag.", 992.428, 456, 140, 140)
-    shap_details_return_link = text(shap_details, "Return to example prediction", "Back",
-                                    72, 674, 100, 24, 18, color=SECONDARY, underline=True)
+    back_link(shap_details, expanded)
     shap_details_link.click_action.target_slide = shap_details
-    shap_details_return_link.click_action.target_slide = expanded
 
     shap_benchmark = new_slide(
         presentation, storyboard, "A22",
@@ -1271,129 +1068,53 @@ def build_presentation():
                        72 + 32 * level, y, 804 - 32 * level, height, 28)
         paragraph = section.text_frame.paragraphs[0]
         paragraph.level = level
-        properties = paragraph._p.get_or_add_pPr()
-        properties.set("marL", str(pixels(24)))
-        properties.set("indent", str(-pixels(16)))
-        bullet_font = OxmlElement("a:buFont")
-        bullet_font.set("typeface", FONT)
-        bullet = OxmlElement("a:buChar")
-        bullet.set("char", "◦" if level else "•")
-        properties.append(bullet_font)
-        properties.append(bullet)
+        add_bullet(paragraph, "◦" if level else "•")
     picture(shap_benchmark, SLIDES_DIR / "assets/shap-benchmarking.png",
             "Illustrated homage to Lloyd Shapley adjusting two knobs while holding "
             "a stopwatch, with labelled background data and permutation rounds knobs "
             "and a PASS card on the test bench.", 928, 148, 280, 444)
     shap_benchmark_link.click_action.target_slide = shap_benchmark
-    shap_benchmark_return_link = text(
-        shap_benchmark, "Return to example prediction", "Back",
-        72, 674, 100, 24, 18, color=SECONDARY, underline=True,
-    )
-    shap_benchmark_return_link.click_action.target_slide = expanded
+    back_link(shap_benchmark, expanded)
 
-    shap_importance = new_slide(presentation, storyboard, "A23")
-    picture(shap_importance, WORKSPACE_DIR / "figures/evaluation/shap_feature_importance.png",
-            "SHAP feature importance: top 15 features on the test set, ranked by "
-            "survey-weighted mean absolute contribution to plan-around estimates.",
-            0, 0, 1280, 720)
-    feature_importance_return_link = text(
-        shap_importance, "Return to example prediction", "Back",
-        20, 674, 100, 24, 18, color=SECONDARY, underline=True,
-    )
-    feature_importance_link.click_action.target_slide = shap_importance
-    feature_importance_return_link.click_action.target_slide = expanded
-
-    shap_distributions = new_slide(presentation, storyboard, "A24")
-    picture(shap_distributions, WORKSPACE_DIR / "figures/evaluation/shap_contribution_distributions.png",
-            "SHAP contribution distributions: top 15 features on the test set, "
-            "showing the direction and size of contributions to plan-around estimates.",
-            0, 0, 1280, 720)
-    shap_distributions_return_link = text(
-        shap_distributions, "Return to example prediction", "Back",
-        20, 674, 100, 24, 18, color=SECONDARY, underline=True,
-    )
-    shap_distributions_return_link.click_action.target_slide = expanded
-
-    shap_categories = new_slide(presentation, storyboard, "A25")
-    picture(shap_categories, WORKSPACE_DIR / "figures/evaluation/shap_categorical_contributions.png",
-            "SHAP contributions by category on the test set for insurance, education, "
-            "and marital status, showing medians and contribution ranges.",
-            0, 0, 1280, 720)
-    shap_categories_return_link = text(
-        shap_categories, "Return to example prediction", "Back",
-        20, 674, 100, 24, 18, color=SECONDARY, underline=True,
-    )
-    shap_categories_return_link.click_action.target_slide = expanded
-
-    shap_ordered = new_slide(presentation, storyboard, "A26")
-    picture(shap_ordered, WORKSPACE_DIR / "figures/evaluation/shap_ordered_feature_contributions.png",
-            "SHAP contributions across ordered values on the test set for age, "
-            "family income, and family size.",
-            0, 0, 1280, 720)
-    shap_ordered_return_link = text(
-        shap_ordered, "Return to example prediction", "Back",
-        20, 674, 100, 24, 18, color=SECONDARY, underline=True,
-    )
-    shap_ordered_return_link.click_action.target_slide = expanded
-
-    xgb_importance = new_slide(presentation, storyboard, "A27")
-    picture(xgb_importance, WORKSPACE_DIR / "figures/evaluation/xgb_quantile_consolidated_feature_importance.png",
-            "XGBoost native feature importance: top 15 features ranked by total "
-            "gain across all four quantiles on the training data.",
-            0, 0, 1280, 720)
-    xgb_importance_return_link = text(
-        xgb_importance, "Return to example prediction", "Back",
-        20, 674, 100, 24, 18, color=SECONDARY, underline=True,
-    )
-    xgb_importance_return_link.click_action.target_slide = expanded
+    importance_slides = [
+        figure_slide(presentation, storyboard, slide_id,
+                     WORKSPACE_DIR / "figures/evaluation" / filename, description, expanded)
+        for slide_id, filename, description in [
+            ("A23", "shap_feature_importance.png",
+             "SHAP feature importance: top 15 features on the test set, ranked by "
+             "survey-weighted mean absolute contribution to plan-around estimates."),
+            ("A24", "shap_contribution_distributions.png",
+             "SHAP contribution distributions: top 15 features on the test set, "
+             "showing the direction and size of contributions to plan-around estimates."),
+            ("A25", "shap_categorical_contributions.png",
+             "SHAP contributions by category on the test set for insurance, education, "
+             "and marital status, showing medians and contribution ranges."),
+            ("A26", "shap_ordered_feature_contributions.png",
+             "SHAP contributions across ordered values on the test set for age, "
+             "family income, and family size."),
+            ("A27", "xgb_quantile_consolidated_feature_importance.png",
+             "XGBoost native feature importance: top 15 features ranked by total "
+             "gain across all four quantiles on the training data."),
+        ]
+    ]
+    feature_importance_link.click_action.target_slide = importance_slides[0]
     return presentation
-
-
-def render_previews(pptx_path):
-    """Use the bundled renderer when the caller requests PNG previews."""
-    required = ("SKILL_DIR", "RUNTIME_NODE", "RUNTIME_NODE_MODULES")
-    missing = [name for name in required if not os.environ.get(name)]
-    if missing:
-        raise ValueError(f"PNG previews require: {', '.join(missing)}.")
-    renderer = Path(os.environ["SKILL_DIR"]) / "container_tools/render_presentation.mjs"
-    result = subprocess.run(
-        [os.environ["RUNTIME_NODE"], str(renderer), "--input", str(pptx_path),
-         "--output_dir", str(pptx_path.parent), "--scale", "1.5"],
-        check=False, capture_output=True, text=True, encoding="utf-8",
-    )
-    if result.returncode:
-        raise RuntimeError(f"PNG rendering failed:\n{result.stderr or result.stdout}")
-    paths = json.loads(result.stdout)["paths"]
-    if len(paths) != len(SLIDE_IDS):
-        raise ValueError(f"Expected {len(SLIDE_IDS)} previews, got {len(paths)}.")
-    for slide_id, path in zip(SLIDE_IDS, paths):
-        Path(path).rename(pptx_path.parent / f"{slide_id}.png")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision", help="New revision name, for example v4")
-    parser.add_argument("--render", action="store_true",
-                        help="Also create PNG previews using the bundled renderer")
     args = parser.parse_args()
     if re.fullmatch(r"[a-zA-Z0-9_-]+", args.revision) is None:
         parser.error("Revision names can contain only letters, numbers, underscores and hyphens.")
     output_dir = SLIDES_DIR / "exports" / args.revision
     if output_dir.exists():
         parser.error(f"Revision already exists: {output_dir}. Choose a new name.")
-    if args.render:
-        missing = [name for name in ("SKILL_DIR", "RUNTIME_NODE", "RUNTIME_NODE_MODULES")
-                   if not os.environ.get(name)]
-        if missing:
-            parser.error(f"PNG previews require: {', '.join(missing)}.")
     presentation = build_presentation()
     output_dir.mkdir(parents=True)
     pptx_path = output_dir / f"medical-cost-planner-{args.revision}.pptx"
     presentation.save(pptx_path)
     print(f"PowerPoint: {pptx_path}")
-    if args.render:
-        render_previews(pptx_path)
-        print(f"PNG previews: {output_dir}")
 
 
 if __name__ == "__main__":
