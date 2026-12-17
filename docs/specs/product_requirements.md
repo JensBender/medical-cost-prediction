@@ -3,16 +3,16 @@
 | :--- | :--- |
 | **Status** | Web App Development |
 | **Created** | 2025-12-05 |
-| **Last Updated** | 2026-12-16 |
+| **Last Updated** | 2026-12-17 |
 | **Data Source** | Medical Expenditure Panel Survey (MEPS) |
 
 
 ## Executive Summary
-The **Medical Cost Planner** is a consumer-facing web application that uses machine learning to predict annual out-of-pocket healthcare costs.
+The **Medical Cost Planner** is a consumer-facing web application that uses machine learning to estimate yearly out-of-pocket healthcare costs and how much they can vary.
 
-**The Problem:** Healthcare pricing is a "black box." While insurance portals show prices for individual treatments (e.g., an MRI), consumers lack tools to predict their total expected costs for the year. Existing calculators are often too generic (ignoring health conditions) or too complex (requiring specific procedure codes).
+**The Problem:** Healthcare pricing is a "black box." While insurance portals show prices for individual treatments (e.g., an MRI), consumers lack tools to predict their total expected costs for the year. Existing calculators are often too generic (ignoring health conditions) or too complex (requiring specific procedure codes). Yearly costs are also uncertain: a new diagnosis or a hospital stay can make one year much more expensive than another, and a single estimate hides that risk.
 
-**Our Solution:** A personalized forecasting tool based on accessible inputs. Users simply enter demographic and health details such as age, insurance status, and chronic conditions to receive a plan-around estimate, typical range, and safety cushion for their yearly out-of-pocket costs. The estimates help them set FSA/HSA contributions and plan for a higher-cost year.
+**Our Solution:** A personalized forecasting tool based on accessible inputs. Users simply enter demographic and health details such as age, insurance status, and chronic conditions to receive a plan-around estimate, typical range, and safety cushion for their yearly out-of-pocket costs. The plan-around estimate gives a starting point for FSA/HSA contributions, while the typical range and safety cushion show how much costs can vary, so users can also plan for a higher-cost year.
 
 **How it works:** The web app is powered by a machine learning model trained on the Medical Expenditure Panel Survey (MEPS), a leading source of U.S. healthcare cost data. By analyzing what people with similar demographic and health profiles actually spent, our model learns real-world cost patterns and estimates yearly costs without requiring medical records.
 
@@ -39,13 +39,13 @@ The **Medical Cost Planner** is a consumer-facing web application that uses mach
   proposition          (< 90 seconds)        benchmarks
 ```
 
-**Happy Path:** User lands → fills out form → sees prediction → leaves with actionable number for budgeting.
+**Happy Path:** User lands → fills out form → sees prediction → leaves with a plan-around estimate, typical range, and safety cushion for budgeting.
 
 **Edge Cases:**
 | Scenario | System Response |
 | :--- | :--- |
 | User skips optional inputs | Imputation applied (median/mode); prediction proceeds; missing-input note displayed |
-| High predicted uncertainty | Dynamic high-uncertainty guidance displayed when predicted tail risk or interval width crosses model-version thresholds |
+| High risk of underbudgeting | Planning note suggests budgeting closer to the safety cushion when the predicted safety cushion is high or the user belongs to a group with typical-range undercoverage (see [Planning Note Policy](#planning-note-policy)) |
 | Predicted cost = $0 | Valid result; display "minimal expected costs" messaging |
 | Uninsured user | Note that OOP ≈ total cost |
 | Server error / timeout | Display friendly error message; suggest retry |
@@ -67,14 +67,14 @@ The Medical Cost Planner combines short questions that people can answer from me
 
 | **Our ML Approach** | **Competitor Approaches** |
 | :--- | :--- |
+| **Shows Uncertainty**: Plan-around estimate (median) with a 25th–75th percentile typical range and a 90th percentile safety cushion. | **Deterministic**: Single point estimates that imply false precision. |
 | **Personalized Model**: Trained on survey records of about 11,800 U.S. adults (MEPS 2023). | **Averages**: Broad demographic buckets. |
 | **Granular Health Inputs**: Specific conditions (Diabetes, Hypertension) & 5-point health scales. | **Binary**: Often just "Good" vs. "Poor". |
 | **Explainable**: SHAP values reveal *why* costs are high (e.g., "Arthritis: +$124"). | **Black Box**: No context provided. |
-| **Probabilistic**: Output includes a 25th-75th percentile typical range and a 90th percentile safety cushion. | **Deterministic**: Single point estimates that imply false precision. |
 | **Low Effort**: Quick, easy, and free to use, no login required. | **High Friction**: Requires CPT codes, logins, or deep insurance knowledge. |
 
 ### UX-First Rationale
-**Simplicity > Perfection**: Users need a "ballpark" estimate for decision making (e.g., $1k vs $3k FSA contribution), not a medical bill audit. Form completion in **under 90 seconds** is a soft goal. Related inputs are grouped into checklists to keep the form easy to complete. User effort and completion time matter more than a strict input feature count.
+**Simplicity > Perfection**: Users need a "ballpark" estimate and a sense of how much it can vary for decision making (e.g., $1k vs $3k FSA contribution), not a medical bill audit. Form completion in **under 90 seconds** is a soft goal. Related inputs are grouped into checklists to keep the form easy to complete. User effort and completion time matter more than a strict input feature count.
 
 
 ## Out of Scope
@@ -142,12 +142,23 @@ is still open.
 | **IN-14** | Limitations and symptoms checklist (5 inputs): help with personal care, help with daily tasks, walking limitation, cognitive limitation, joint pain | `gr.CheckboxGroup` | `ADLHLP31`, `IADLHP31`, `WLKLIM31`, `COGLIM31`, `JTPAIN31_M18` |
 
 
+### Estimates and Uncertainty
+Yearly out-of-pocket costs are highly uncertain. Most people spend little, while a new diagnosis, an accident, or a hospital stay can make one year far more expensive than another. In model evaluation, prediction errors grew with predicted costs. A single number would hide that risk, so every result shows three amounts from one quantile regression model:
+
+| Output | Quantile | Meaning | Budgeting Use |
+| :--- | :--- | :--- | :--- |
+| **Plan-around estimate** | 50th percentile (`q50`) | Typical yearly costs for people with a similar profile. | Starting point for the budget and FSA/HSA contributions. |
+| **Typical range** | 25th–75th percentile (`q25`–`q75`) | Half of people with a similar profile spend within this range. | How much a typical year can vary. |
+| **Safety cushion** | 90th percentile (`q90`) | 9 in 10 people with a similar profile spend less. | Budget for a higher-cost year. |
+
+The safety cushion is not an upper limit: about 1 in 10 people with a similar profile spend more. The coverage and width of the typical range and safety cushion are release gates (see [Success Metrics](#success-metrics)).
+
 ### Prediction Engine
 | ID | Requirement | Details |
 | :--- | :--- | :--- |
 | **FR-01** | **Imputation** | If optional fields are skipped, default to the mode for categorical features and the median for numerical features. |
-| **FR-02** | **Medical-Cost Inflation Adjustment** | Adjust all displayed medical-cost amounts from 2023 to current dollars using medical-cost inflation. This includes the plan around amount, prediction range, safety cushion, comparison benchmarks, and SHAP impacts. |
-| **FR-03** | **Cost Range** | Generate 25th–75th percentile range (typical range) and 90th percentile (safety cushion) to communicate prediction uncertainty. Never output a single point estimate. |
+| **FR-02** | **Medical-Cost Inflation Adjustment** | Adjust all displayed medical-cost amounts from 2023 to current dollars using medical-cost inflation. This includes the plan-around estimate, typical range, safety cushion, comparison benchmarks, and SHAP impacts. |
+| **FR-03** | **Quantile Estimates** | Predict the 25th, 50th, 75th, and 90th percentiles with one quantile model, keeping them non-negative and in order (`q25 ≤ q50 ≤ q75 ≤ q90`). Always show the plan-around estimate together with the typical range and safety cushion (see [Estimates and Uncertainty](#estimates-and-uncertainty)). |
 | **FR-04** | **Cost Drivers** | Compute SHAP values for the plan-around estimate to explain which input features moved the model estimate higher or lower. Display the five largest contributions as inflation-adjusted dollar impacts. |
 | **FR-05** | **Comparison Benchmarks** | Compare user's prediction to (1) the typical American and (2) the typical person in their age group. Pre-compute weighted median benchmarks from the MEPS training set. |
 | **FR-06** | **Planning Note Policy** | Generate actionable planning notes for risks of substantial underbudgeting identified through predicted costs or subgroup evaluation, missing optional inputs, and public insurance policy changes. |
@@ -311,10 +322,14 @@ Since the collection of the 2023 MEPS data, key policy changes have been enacted
 | **MVP Product Release** | The first end-to-end releasable version of the Medical Cost Planner, including the selected model artifact, prediction service, user-facing app, privacy behavior, disclaimers, and deployment configuration. |
 | **Noninstitutionalized Civilian Population** | The specific U.S. population segment represented by MEPS. Includes people in households and dorms; **excludes** active-duty military and people in institutions (nursing homes, prisons). |
 | **Out-of-Pocket (OOP)** | Healthcare costs paid directly by the patient (deductibles, copays, coinsurance). Excludes premiums. |
+| **Plan-Around Estimate** | The predicted median (`q50`) of yearly out-of-pocket costs for a user's profile. |
 | **Prediction Service** | The inference/API layer that validates user inputs, calls the model artifact, applies post-processing, and returns prediction outputs to the app. |
 | **Product** | The user-facing Medical Cost Planner experience and promise, not just the machine-learning model. |
+| **Quantile Regression** | Regression that predicts chosen percentiles (quantiles) of the target, here the 25th, 50th, 75th, and 90th percentiles of yearly out-of-pocket costs, so results show a range as well as a central estimate. |
+| **Safety Cushion** | The predicted 90th percentile (`q90`) of yearly out-of-pocket costs: an amount that about 9 in 10 people with a similar profile stay below. |
 | **SHAP** | SHapley Additive exPlanations. Method for explaining ML predictions by showing each feature's contribution. |
 | **TOTSLF23** | MEPS variable representing total out-of-pocket healthcare expenditure for 2023. |
+| **Typical Range** | The predicted 25th to 75th percentile (`q25`–`q75`) of yearly out-of-pocket costs, where about half of people with a similar profile fall. |
 
 ### Related Documentation
 *   [U.S. Healthcare Costs Guide](../research/us_healthcare_costs_guide.md): Primer on U.S. healthcare payment structures, terminology, and why Americans need to predict out-of-pocket costs.
