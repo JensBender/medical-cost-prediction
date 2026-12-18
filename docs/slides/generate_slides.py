@@ -1,7 +1,6 @@
 """Generate the presentation from the storyboard and image assets."""
 
 import argparse
-from copy import deepcopy
 from pathlib import Path
 import re
 
@@ -252,72 +251,68 @@ def cell_borders(cell, visible=True):
         properties.append(line)
 
 
-def bold_estimates(cells, size=26):
-    """Bold each cell's estimate and leave its bracketed interval regular."""
-    for cell in cells:
-        paragraph = cell.text_frame.paragraphs[0]
-        estimate, interval = paragraph.text.split(" [", 1)
-        paragraph.clear()
-        for content, bold in ((estimate, True), (f" [{interval}", False)):
+def fill_cell(cell, value, size, *, bold=False, alignment=None):
+    """Fill a table cell, styling **bold** and *italic* parts as in the storyboard."""
+    frame = cell.text_frame
+    frame.auto_size = MSO_AUTO_SIZE.NONE
+    frame.word_wrap = True
+    for index, line in enumerate(value.split("\n")):
+        paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
+        paragraph.alignment = alignment
+        paragraph.space_before = paragraph.space_after = Pt(0)
+        for part in filter(None, re.split(r"(\*+[^*]+\*+)", line)):
             run = paragraph.add_run()
-            run.text = content
-            style_font(run.font, size, bold=bold)
+            run.text = part.strip("*")
+            style_font(run.font, size, bold=bold or part.startswith("**"))
+            if part.startswith("*") and not part.startswith("**"):
+                run.font.italic = True
 
 
-def native_table(slide, values, y, widths, row_height=66, *, result_column=False,
-                 borders=True):
-    table = slide.shapes.add_table(
-        len(values), len(widths), pixels(72), pixels(y), pixels(sum(widths)),
-        pixels(48 + row_height * (len(values) - 1)),
-    ).table
+def native_table(slide, name, rows, y, widths, row_height=66, *, x=72, size=26,
+                 header=True, header_height=48, header_size=23, padding=(18, 10),
+                 value_alignment=None, borders=True):
+    """Add an editable table.
+
+    row_height is one height for all rows below the header, or a list with one
+    height per row. value_alignment applies to every column after the first.
+    """
+    body_rows = len(rows) - header
+    heights = row_height if isinstance(row_height, list) else [row_height] * body_rows
+    if header:
+        heights = [header_height, *heights]
+    shape = slide.shapes.add_table(
+        len(rows), len(widths), pixels(x), pixels(y), pixels(sum(widths)),
+        pixels(sum(heights)),
+    )
+    shape.name = name
+    table = shape.table
     table.first_row = False
     table.horz_banding = False
     for column, width in zip(table.columns, widths):
         column.width = pixels(width)
-    for row_index, row_values in enumerate(values):
-        table.rows[row_index].height = pixels(48 if row_index == 0 else row_height)
-        for column_index, value in enumerate(row_values):
-            cell = table.cell(row_index, column_index)
-            cell.text = value
+    table_rows = zip(table.rows, heights, rows, strict=True)
+    for row_index, (row, height, values) in enumerate(table_rows):
+        row.height = pixels(height)
+        is_header = header and row_index == 0
+        cells = zip(row.cells, values, strict=True)
+        for column_index, (cell, value) in enumerate(cells):
             cell.fill.solid()
             cell.fill.fore_color.rgb = RGBColor.from_string(
-                PALE if row_index == 0 else BACKGROUND
+                PALE if is_header else BACKGROUND
             )
-            cell.margin_left = cell.margin_right = pixels(18)
-            cell.margin_top = cell.margin_bottom = pixels(10)
+            cell.margin_left = cell.margin_right = pixels(padding[0])
+            cell.margin_top = cell.margin_bottom = pixels(padding[1])
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-            cell.text_frame.auto_size = MSO_AUTO_SIZE.NONE
-            cell.text_frame.word_wrap = True
-            is_result = result_column and row_index > 0 and column_index == 1
-            size = 23 if row_index == 0 else 32 if is_result else 26
-            paragraph = cell.text_frame.paragraphs[0]
-            paragraph.space_before = paragraph.space_after = Pt(0)
-            style_font(paragraph.font, size, bold=row_index == 0 or is_result,
-                       color=TEAL if is_result else INK)
-            for run in paragraph.runs:
-                style_font(run.font, size, bold=row_index == 0 or is_result,
-                           color=TEAL if is_result else INK)
+            fill_cell(cell, value, header_size if is_header else size, bold=is_header,
+                      alignment=value_alignment if column_index else None)
             cell_borders(cell, borders)
-    return table
 
 
-def plain_table(slide, name, rows, x, y, widths, row_height):
+def plain_table(slide, name, rows, x, y, widths, row_height, size=26):
     """Add a header-less, borderless table with right-aligned values."""
-    table = native_table(slide, rows, y, widths, row_height, borders=False)
-    slide.shapes[-1].name = name
-    slide.shapes[-1].left = pixels(x)
-    table.rows[0].height = pixels(row_height)
-    for row in table.rows:
-        for column_index, cell in enumerate(row.cells):
-            cell.fill.fore_color.rgb = RGBColor.from_string(BACKGROUND)
-            cell.margin_left = cell.margin_right = 0
-            cell.margin_top = cell.margin_bottom = pixels(4)
-            paragraph = cell.text_frame.paragraphs[0]
-            paragraph.alignment = PP_ALIGN.RIGHT if column_index else PP_ALIGN.LEFT
-            style_font(paragraph.font, 26)
-            for run in paragraph.runs:
-                style_font(run.font, 26)
-    return table
+    native_table(slide, name, rows, y, widths, row_height, x=x, size=size,
+                 header=False, padding=(0, 4), value_alignment=PP_ALIGN.RIGHT,
+                 borders=False)
 
 
 def build_presentation():
@@ -418,15 +413,12 @@ def build_presentation():
 
     selection = new_slide(presentation, storyboard, "6",
                           "Model selection: median error was not enough")
-    model_table = native_table(selection, [
+    native_table(selection, "Tuned model table", [
         ["Tuned model", "MdAE", "Overfitting", "MAE"],
-        ["Elastic Net", "$159", "+7.9%", "$1,051"],
-        ["Random Forest", "$228", "+3.8%", "$964"],
-        ["XGBoost", "$242", "+6.2%", "$954"],
+        ["Elastic Net", "**$159**", "+7.9%", "$1,051"],
+        ["Random Forest", "$228", "**+3.8%**", "$964"],
+        ["XGBoost", "$242", "+6.2%", "**$954**"],
     ], 142, [420, 216, 250, 250])
-    for row, column in ((1, 1), (2, 2), (3, 3)):
-        for run in model_table.cell(row, column).text_frame.paragraphs[0].runs:
-            run.font.bold = True
     text(selection, "Validation note", "Note: Survey-weighted validation metrics. "
          "Overfitting is the percentage change in MdAE from training to validation.",
          72, 402, 1136, 24, 18, color=SECONDARY)
@@ -469,15 +461,14 @@ def build_presentation():
 
     results = new_slide(presentation, storyboard, "8",
                         "XGBoost quantile audit: all release gates passed")
-    results_table = native_table(results, [
+    native_table(results, "Test metrics table", [
         ["Test metric", "Estimate (95% CI)", "Release gate"],
-        ["Plan-around estimate (q50): MdAE", "$240 [$215, $279]", "< $500"],
-        ["Typical range (q25–q75): coverage", "47.3% [44.0%, 50.6%]", "45%–55%"],
-        ["Safety cushion (q90): coverage", "91.0% [89.2%, 92.6%]", "85%–95%"],
-        ["Typical range (q25–q75): mean width", "$912 [$875, $955]", "< $1,500"],
-        ["Safety cushion (q50–q90): mean width", "$2,032 [$1,964, $2,108]", "< $3,500"],
-    ], 136, [568, 336, 232], row_height=58, result_column=True)
-    bold_estimates(row.cells[1] for row in list(results_table.rows)[1:])
+        ["Plan-around estimate (q50): MdAE", "**$240** [$215, $279]", "< $500"],
+        ["Typical range (q25–q75): coverage", "**47.3%** [44.0%, 50.6%]", "45%–55%"],
+        ["Safety cushion (q90): coverage", "**91.0%** [89.2%, 92.6%]", "85%–95%"],
+        ["Typical range (q25–q75): mean width", "**$912** [$875, $955]", "< $1,500"],
+        ["Safety cushion (q50–q90): mean width", "**$2,032** [$1,964, $2,108]", "< $3,500"],
+    ], 136, [568, 336, 232], row_height=58)
     text(results, "Test metrics note", "Note: Survey-weighted test metrics. "
          "95% percentile bootstrap confidence intervals from 1,000 resamples of "
          "test-set rows.", 72, 486, 1136, 24, 18, color=SECONDARY)
@@ -546,21 +537,15 @@ def build_presentation():
 
     text(expanded, "SHAP heading", "Which answers shaped your estimate?",
          72, 272, 536, 36, 26, bold=True)
-    shap_table = plain_table(expanded, "SHAP contributions table", [
-        ("Arthritis: Yes", "↑ +$124"),
-        ("Joint pain: Yes", "↑ +$110"),
-        ("High blood pressure: Yes", "↑ +$94"),
-        ("Age: 69", "↑ +$92"),
-        ("Insurance: Any private", "↑ +$80"),
-    ], 72, 316, [350, 138], row_height=52)
-    for row in shap_table.rows:
-        paragraph = row.cells[0].text_frame.paragraphs[0]
-        feature, answer = paragraph.text.split(":", 1)
-        paragraph.clear()
-        for content, bold in ((f"{feature}:", True), (answer, False)):
-            run = paragraph.add_run()
-            run.text = content
-            style_font(run.font, 26, bold=bold)
+    shap_contributions = [
+        ("**Arthritis:** Yes", "↑ +$124"),
+        ("**Joint pain:** Yes", "↑ +$110"),
+        ("**High blood pressure:** Yes", "↑ +$94"),
+        ("**Age:** 69", "↑ +$92"),
+        ("**Insurance:** Any private", "↑ +$80"),
+    ]
+    plain_table(expanded, "SHAP contributions table", shap_contributions,
+                72, 316, [350, 138], row_height=52)
 
     next_steps = new_slide(presentation, storyboard, "11",
                            "Next step: an API and web interface")
@@ -666,7 +651,7 @@ def build_presentation():
 
     feature_values = new_slide(presentation, storyboard, "A3",
                                "Preprocessor input features")
-    feature_values_table = native_table(feature_values, [
+    native_table(feature_values, "Feature values table", [
         ["Feature", "Type", "Possible values"],
         ["Age", "Numerical", "18\u201385 years"],
         ["Sex", "Binary", "Male, female"],
@@ -679,34 +664,22 @@ def build_presentation():
         ["Insurance", "Categorical", "Any private, public only, uninsured"],
         ["Physical health", "Numerical", "1 = Excellent, 2 = Very good, 3 = Good, 4 = Fair, 5 = Poor"],
         ["Mental health", "Numerical", "1 = Excellent, 2 = Very good, 3 = Good, 4 = Fair, 5 = Poor"],
-    ], 142, [270, 160, 706], row_height=42)
+    ], 142, [270, 160, 706], row_height=42, size=24, header_size=24, padding=(12, 6))
 
     feature_answers = new_slide(presentation, storyboard, "A4",
                                 "Preprocessor input features: yes/no")
-    feature_answers_table = native_table(feature_answers, [
+    native_table(feature_answers, "Yes/no features table", [
         ["Feature group", "Features"],
-        ["Chronic conditions", "High blood pressure, high cholesterol, diabetes,\n"
+        ["**Chronic conditions**", "High blood pressure, high cholesterol, diabetes,\n"
          "coronary heart disease, stroke, cancer, arthritis, asthma"],
-        ["Limitations", "ADL help: personal care, such as bathing or dressing\n"
+        ["**Limitations**", "ADL help: personal care, such as bathing or dressing\n"
          "IADL help: daily tasks, such as managing bills or medication\n"
          "Walking limitation, cognitive limitation, joint pain"],
-        ["Other", "Smoker\n"
+        ["**Other**", "Smoker\n"
          "Usual source of care: regular doctor or clinic\n"
          "Recent life transition: marital or employment changes"],
-    ], 142, [280, 856], row_height=120)
-    for row, height in zip(feature_answers_table.rows, [48, 120, 156, 156]):
-        row.height = pixels(height)
-    for feature_table in (feature_values_table, feature_answers_table):
-        for row_index, row in enumerate(feature_table.rows):
-            for column_index, cell in enumerate(row.cells):
-                cell.margin_left = cell.margin_right = pixels(12)
-                cell.margin_top = cell.margin_bottom = pixels(6)
-                for paragraph in cell.text_frame.paragraphs:
-                    paragraph.space_before = paragraph.space_after = Pt(0)
-                    is_group = feature_table is feature_answers_table and column_index == 0
-                    style_font(paragraph.font, 24, bold=row_index == 0 or is_group)
-                    for run in paragraph.runs:
-                        style_font(run.font, 24, bold=row_index == 0 or is_group)
+    ], 142, [280, 856], row_height=[120, 156, 156], size=24, header_size=24,
+       padding=(12, 6))
     for feature_slide in (feature_values, feature_answers):
         back_link(feature_slide, data)
 
@@ -717,7 +690,7 @@ def build_presentation():
     text(outliers, "Outlier detection",
          [("Detection: ", True), ("Isolation Forest (flagging 5%)", False)],
          72, 142, 1136, 42, 30)
-    profile_table = native_table(outliers, [
+    native_table(outliers, "Outlier profile table", [
         ["Profiling", "Inliers", "Outliers"],
         ["In top 1% of spenders", "0.9%", "3.5%"],
         ["Age (median)", "47", "66"],
@@ -726,16 +699,8 @@ def build_presentation():
         ["Private insurance", "68%", "32%"],
         ["Walking limitations", "9%", "75%"],
         ["Cognitive limitations", "3%", "61%"],
-    ], 206, [680, 228, 228], row_height=42)
-    for row_index in range(len(profile_table.rows)):
-        for column_index in range(len(profile_table.columns)):
-            cell = profile_table.cell(row_index, column_index)
-            cell.margin_top = cell.margin_bottom = pixels(6)
-            paragraph = cell.text_frame.paragraphs[0]
-            paragraph.alignment = PP_ALIGN.LEFT if column_index == 0 else PP_ALIGN.CENTER
-            style_font(paragraph.font, 26, bold=row_index == 0)
-            for run in paragraph.runs:
-                style_font(run.font, 26, bold=row_index == 0)
+    ], 206, [680, 228, 228], row_height=42, header_size=26, padding=(18, 6),
+       value_alignment=PP_ALIGN.CENTER)
     text(outliers, "Outlier treatment",
          [("Treatment: ", True),
           ("Retained all outliers as plausible, valuable training examples.", False)],
@@ -795,30 +760,17 @@ def build_presentation():
     back_link(preparation, preprocessing)
 
     baselines = new_slide(presentation, storyboard, "A14", "Baseline models")
-    baseline_table = native_table(baselines, [
+    native_table(baselines, "Baseline model table", [
         ["Model", "MdAE", "Overfitting", "MAE"],
-        ["Elastic Net", "$163", "+6.6%", "$1,044"],
+        ["**Elastic Net**", "**$163**", "+6.6%", "$1,044"],
         ["Linear Regression", "$219", "+4.8%", "$998"],
-        ["Random Forest", "$232", "+9.6%", "$958"],
-        ["Median (benchmark)", "$248", "0.0%", "$1,041"],
-        ["Decision Tree", "$271", "+1.5%", "$971"],
-        ["XGBoost", "$281", "+98.0%", "$961"],
+        ["**Random Forest**", "$232", "+9.6%", "**$958**"],
+        ["*Median (benchmark)*", "*$248*", "*0.0%*", "*$1,041*"],
+        ["Decision Tree", "$271", "**+1.5%**", "$971"],
+        ["**XGBoost**", "$281", "+98.0%", "$961"],
         ["Support Vector Machine", "$291", "+190.7%", "$1,027"],
-        ["LLM (benchmark)", "$518", "N/A", "$1,168"],
-    ], 142, [420, 216, 250, 250], row_height=48)
-    for row in baseline_table.rows:
-        for cell in row.cells:
-            cell.margin_top = cell.margin_bottom = pixels(6)
-    for row in (1, 3, 6):
-        for run in baseline_table.cell(row, 0).text_frame.paragraphs[0].runs:
-            run.font.bold = True
-    for row, column in ((1, 1), (3, 3), (5, 2)):
-        for run in baseline_table.cell(row, column).text_frame.paragraphs[0].runs:
-            run.font.bold = True
-    for row in (4, 8):
-        for cell in baseline_table.rows[row].cells:
-            for run in cell.text_frame.paragraphs[0].runs:
-                run.font.italic = True
+        ["*LLM (benchmark)*", "*$518*", "*N/A*", "*$1,168*"],
+    ], 142, [420, 216, 250, 250], row_height=48, padding=(18, 6))
     text(baselines, "Validation note", "Note: Survey-weighted validation metrics. "
          "Overfitting is the percentage change in MdAE from training to validation.",
          72, 602, 1136, 24, 18, color=SECONDARY)
@@ -879,31 +831,18 @@ def build_presentation():
          "population and age-group baselines based on training quantiles.\n"
          "The clearest gains were in the typical range and safety cushion.",
          72, 116, 1136, 70, 26)
-    comparison_table = native_table(comparison, [
+    native_table(comparison, "Baseline comparison table", [
         ["Metric", "Versus population\nbaseline (95% CI)",
          "Versus age-group\nbaseline (95% CI)"],
-        ["Plan-around estimate (q50):\nMdAE reduction", "3.4% [-12.7%, 13.1%]",
-         "21.5% [10.1%, 30.1%]"],
-        ["Plan-around estimate (q50):\nquantile skill score", "9.8% [7.8%, 11.9%]",
-         "7.6% [5.9%, 9.6%]"],
-        ["Typical range (q25–q75):\ninterval skill score", "11.2% [8.6%, 13.8%]",
-         "9.0% [6.9%, 11.3%]"],
-        ["Safety cushion (q90):\nquantile skill score", "15.6% [10.8%, 21.1%]",
-         "14.3% [9.7%, 19.0%]"],
-    ], 202, [536, 300, 300], row_height=76)
-    comparison_table.rows[0].height = pixels(68)
-    for row_index, row in enumerate(comparison_table.rows):
-        for cell in row.cells:
-            cell.margin_top = cell.margin_bottom = pixels(6)
-            for paragraph in cell.text_frame.paragraphs:
-                paragraph.space_before = paragraph.space_after = Pt(0)
-                style_font(paragraph.font, 23 if row_index == 0 else 26,
-                           bold=row_index == 0)
-                for run in paragraph.runs:
-                    style_font(run.font, 23 if row_index == 0 else 26,
-                               bold=row_index == 0)
-    bold_estimates(cell for row in list(comparison_table.rows)[1:]
-                   for cell in list(row.cells)[1:])
+        ["Plan-around estimate (q50):\nMdAE reduction", "**3.4%** [-12.7%, 13.1%]",
+         "**21.5%** [10.1%, 30.1%]"],
+        ["Plan-around estimate (q50):\nquantile skill score", "**9.8%** [7.8%, 11.9%]",
+         "**7.6%** [5.9%, 9.6%]"],
+        ["Typical range (q25–q75):\ninterval skill score", "**11.2%** [8.6%, 13.8%]",
+         "**9.0%** [6.9%, 11.3%]"],
+        ["Safety cushion (q90):\nquantile skill score", "**15.6%** [10.8%, 21.1%]",
+         "**14.3%** [9.7%, 19.0%]"],
+    ], 202, [536, 300, 300], row_height=76, header_height=68, padding=(18, 6))
     text(comparison, "Comparison note", "Note: Survey-weighted test metrics. "
          "Skill scores measure the percentage reduction in quantile or interval "
          "loss compared with each baseline.\n"
@@ -958,21 +897,8 @@ def build_presentation():
             run.text = line
             style_font(run.font, 28)
     rect(shap_details, "SHAP example border", 784, 148, 448, 276)
-    shap_example = deepcopy(next(shape for shape in expanded.shapes
-                                if shape.name == "SHAP contributions table")._element)
-    shap_details.shapes._spTree.insert_element_before(shap_example, "p:extLst")
-    shap_example_shape = shap_details.shapes[-1]
-    shap_example_shape.left = pixels(808)
-    shap_example_shape.top = pixels(156)
-    shap_example_shape.width = pixels(400)
-    shap_example_shape.table.columns[0].width = pixels(292)
-    shap_example_shape.table.columns[1].width = pixels(108)
-    for row in shap_example_shape.table.rows:
-        for cell in row.cells:
-            for paragraph in cell.text_frame.paragraphs:
-                style_font(paragraph.font, 24)
-                for run in paragraph.runs:
-                    style_font(run.font, 24, bold=bool(run.font.bold))
+    plain_table(shap_details, "SHAP contributions table", shap_contributions,
+                808, 156, [292, 108], row_height=52, size=24)
     picture(shap_details, SLIDES_DIR / "assets/example-user.png",
             "The same example user shown on slides 9 and 10, holding a medical bill "
             "and pharmacy bag.", 992.428, 456, 140, 140)
