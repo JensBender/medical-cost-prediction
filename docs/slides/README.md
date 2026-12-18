@@ -2,8 +2,9 @@
 
 `storyboard.md` holds the slide content, speaker notes, timings, and sources.
 `generate_slides.py` implements the slide text and layout and creates an editable
-PowerPoint. Update both files when changing slide
-content; speaker-note changes only need the storyboard.
+PowerPoint. It reads slide titles and speaker notes from the storyboard, so change
+those only there. The exception is the shorter title on slides 9 and 10, which is
+set in the generator. Update both files when changing other slide content.
 
 The deck contains 12 main slides and 27 appendix slides. The cover is unnumbered;
 the remaining main slides display 2–12, and appendix slides display A1–A27.

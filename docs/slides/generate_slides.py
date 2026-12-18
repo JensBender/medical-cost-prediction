@@ -105,19 +105,19 @@ def notes_for(storyboard, slide_id):
     return "\n\n".join(" ".join(paragraph.split()) for paragraph in paragraphs)
 
 
-def new_slide(presentation, storyboard, slide_id, title=None, *, two_lines=False):
-    """Add a slide whose title placeholder serves screen readers and navigation.
+def new_slide(presentation, storyboard, slide_id, *, title=None, show_title=True):
+    """Add a slide titled with its storyboard heading, unless title overrides it.
 
-    Without a visible title, the storyboard heading goes in an off-slide title
-    that the slide show does not display.
+    Set show_title=False when the slide's image already shows a title. The title
+    then sits off-slide, where only screen readers and slide navigation use it.
     """
     slide = presentation.slides.add_slide(presentation.slide_layouts[TITLE_ONLY_LAYOUT])
     slide.background.fill.solid()
     slide.background.fill.fore_color.rgb = RGBColor.from_string(BACKGROUND)
-    height = 112 if two_lines else 66
+    height = 66
     fill_text(slide.shapes.title, f"{slide_id} title",
               title or storyboard_title(storyboard, slide_id),
-              72, 48 if title else -height - 48, 1136, height, 44, bold=True)
+              72, 48 if show_title else -height - 48, 1136, height, 44, bold=True)
     if slide_id != "1":
         text(slide, "Slide ID", slide_id, 1166, 675, 42, 22, 16,
              color=SECONDARY, alignment=PP_ALIGN.RIGHT)
@@ -223,7 +223,7 @@ def picture(slide, path, alt, x, y, width, height):
 def figure_slide(presentation, storyboard, slide_id, path, alt, back_to, *,
                  box=(0, 0, 1280, 720), top=None, back_x=20):
     """Add an appendix slide showing one figure with a Back link."""
-    slide = new_slide(presentation, storyboard, slide_id)
+    slide = new_slide(presentation, storyboard, slide_id, show_title=False)
     figure = picture(slide, path, alt, *box)
     if top is not None:
         figure.top = pixels(top)
@@ -331,7 +331,7 @@ def build_presentation():
         theme, xml_declaration=True, encoding="UTF-8", standalone=True,
     )
 
-    cover = new_slide(presentation, storyboard, "1")
+    cover = new_slide(presentation, storyboard, "1", show_title=False)
     picture(cover, WORKSPACE_DIR / "assets/header.png",
             "Medical Cost Planner project header.", 72, 72, 1136, 422)
     text(cover, "Subtitle", "Predicting Out-of-Pocket Healthcare Costs with Machine Learning",
@@ -340,8 +340,7 @@ def build_presentation():
     text(cover, "Event details", "[Event / setting] · [Date]", 72, 632, 1000, 32, 24,
          color=SECONDARY)
 
-    problem = new_slide(presentation, storyboard, "2",
-                        "How much should I set aside for healthcare?")
+    problem = new_slide(presentation, storyboard, "2")
     text(problem, "Challenge label", "The challenge", 72, 520, 556, 36, 30, bold=True)
     text(problem, "Budgeting challenge", "Difficult to plan yearly out-of-pocket\n"
          "costs and HSA/FSA contributions.", 72, 560, 556, 72, 30)
@@ -352,8 +351,7 @@ def build_presentation():
             "Illustration of an adult considering a budget with a planner and calculator.",
             72, 120, 1136, 379)
 
-    data = new_slide(presentation, storyboard, "3",
-                     "MEPS links accessible inputs to observed spending")
+    data = new_slide(presentation, storyboard, "3")
     labeled_bullets(data, "Survey and project data", [
         ("MEPS:", " Medical Expenditure Panel Survey"),
         ("Data:", " 2023 Household Component (HC-251)"),
@@ -369,8 +367,7 @@ def build_presentation():
             "wallet beside bills, while an interviewer listens with a laptop.",
             868, 148, 340, 453.333)
 
-    distribution = new_slide(presentation, storyboard, "4",
-                             "Out-of-pocket costs: 20% of adults account for ~80%")
+    distribution = new_slide(presentation, storyboard, "4")
     lorenz_path = WORKSPACE_DIR / "figures/eda/lorenz_curve.png"
     with Image.open(lorenz_path) as lorenz_image:
         image_width, image_height = lorenz_image.size
@@ -399,7 +396,7 @@ def build_presentation():
         for run in paragraph.runs:
             style_font(run.font, 24, bold=heading)
 
-    preprocessing = new_slide(presentation, storyboard, "5")
+    preprocessing = new_slide(presentation, storyboard, "5", show_title=False)
     preprocessing.background.fill.fore_color.rgb = RGBColor.from_string("020617")
     for shape in preprocessing.shapes:
         if shape.name == "Slide ID":
@@ -411,8 +408,7 @@ def build_presentation():
             "standardization, missing-value validation and imputation, health-burden "
             "feature derivation, scaling, and encoding.", 0, 0, 1280, 720)
 
-    selection = new_slide(presentation, storyboard, "6",
-                          "Model selection: median error was not enough")
+    selection = new_slide(presentation, storyboard, "6")
     native_table(selection, "Tuned model table", [
         ["Tuned model", "MdAE", "Overfitting", "MAE"],
         ["Elastic Net", "**$159**", "+7.9%", "$1,051"],
@@ -430,8 +426,7 @@ def build_presentation():
          "costs, so add budgeting ranges to communicate that uncertainty."),
     ], 72, 456, 1136, 180, 26, space_after=10)
 
-    quantiles = new_slide(presentation, storyboard, "7",
-                          "Quantile regression: budgeting for uncertainty")
+    quantiles = new_slide(presentation, storyboard, "7")
     text(quantiles, "Plan-around label", "Plan-around estimate (q50)",
          166, 204, 500, 42, 30,
          bold=True, alignment=PP_ALIGN.CENTER)
@@ -459,8 +454,7 @@ def build_presentation():
     text(quantiles, "Upper coverage target", "Targets 90% coverage", 848, 496, 360, 40, 28,
          color=SECONDARY, alignment=PP_ALIGN.CENTER)
 
-    results = new_slide(presentation, storyboard, "8",
-                        "XGBoost quantile audit: all release gates passed")
+    results = new_slide(presentation, storyboard, "8")
     native_table(results, "Test metrics table", [
         ["Test metric", "Estimate (95% CI)", "Release gate"],
         ["Plan-around estimate (q50): MdAE", "**$240** [$215, $279]", "< $500"],
@@ -484,8 +478,8 @@ def build_presentation():
                             1136, 36, 26)
         add_bullet(bullet_shape.text_frame.paragraphs[0])
 
-    example = new_slide(presentation, storyboard, "9", "Example prediction output")
-    expanded = new_slide(presentation, storyboard, "10", "Example prediction output")
+    example = new_slide(presentation, storyboard, "9", title="Example prediction output")
+    expanded = new_slide(presentation, storyboard, "10", title="Example prediction output")
     for slide, slide_id in ((example, "9"), (expanded, "10")):
         next(shape for shape in slide.shapes if shape.name == f"{slide_id} title").width = pixels(568)
         text(slide, "Example profile", "(high cost profile: 69 years, arthritis)", 642, 66, 578, 36, 26, color=SECONDARY)
@@ -547,8 +541,7 @@ def build_presentation():
     plain_table(expanded, "SHAP contributions table", shap_contributions,
                 72, 316, [350, 138], row_height=52)
 
-    next_steps = new_slide(presentation, storyboard, "11",
-                           "Next step: an API and web interface")
+    next_steps = new_slide(presentation, storyboard, "11")
     for name, content, y, height, level in (
         ("Implemented heading", "Implemented", 132, 40, 0),
         ("Preprocessing pipeline and trained model", "Preprocessing pipeline and trained model",
@@ -590,8 +583,7 @@ def build_presentation():
             "Hugging Face Spaces page with Gradio-style controls, connected to "
             "a cloud-hosting symbol centered above the laptop.", 829, 134, 350, 492)
 
-    closing = new_slide(presentation, storyboard, "12",
-                        "Medical cost planning needs more than one estimate")
+    closing = new_slide(presentation, storyboard, "12")
     picture(closing, SLIDES_DIR / "assets/example-user-planning.png",
             "The example user smiles beside a computer showing Medical Cost "
             "Planner in a Hugging Face Spaces page with Gradio-style controls "
@@ -649,8 +641,7 @@ def build_presentation():
         "data used in this project.", data, box=(20, 0, 1240, 660), back_x=72,
     )
 
-    feature_values = new_slide(presentation, storyboard, "A3",
-                               "Preprocessor input features")
+    feature_values = new_slide(presentation, storyboard, "A3")
     native_table(feature_values, "Feature values table", [
         ["Feature", "Type", "Possible values"],
         ["Age", "Numerical", "18\u201385 years"],
@@ -666,8 +657,7 @@ def build_presentation():
         ["Mental health", "Numerical", "1 = Excellent, 2 = Very good, 3 = Good, 4 = Fair, 5 = Poor"],
     ], 142, [270, 160, 706], row_height=42, size=24, header_size=24, padding=(12, 6))
 
-    feature_answers = new_slide(presentation, storyboard, "A4",
-                                "Preprocessor input features: yes/no")
+    feature_answers = new_slide(presentation, storyboard, "A4")
     native_table(feature_answers, "Yes/no features table", [
         ["Feature group", "Features"],
         ["**Chronic conditions**", "High blood pressure, high cholesterol, diabetes,\n"
@@ -683,10 +673,7 @@ def build_presentation():
     for feature_slide in (feature_values, feature_answers):
         back_link(feature_slide, data)
 
-    outliers = new_slide(
-        presentation, storyboard, "A5",
-        "Outliers: greater health burden and higher cost risk",
-    )
+    outliers = new_slide(presentation, storyboard, "A5")
     text(outliers, "Outlier detection",
          [("Detection: ", True), ("Isolation Forest (flagging 5%)", False)],
          72, 142, 1136, 42, 30)
@@ -730,7 +717,7 @@ def build_presentation():
         ]
     }
 
-    preparation = new_slide(presentation, storyboard, "A13", "Data preparation")
+    preparation = new_slide(presentation, storyboard, "A13")
     text(preparation, "Preparation heading", "Prepare MEPS data",
          72, 148, 1136, 42, 30, bold=True)
     text(preparation, "Preparation steps", "Select variables and adults, "
@@ -759,7 +746,7 @@ def build_presentation():
          72, 554.31, 1136, 38, 25)
     back_link(preparation, preprocessing)
 
-    baselines = new_slide(presentation, storyboard, "A14", "Baseline models")
+    baselines = new_slide(presentation, storyboard, "A14")
     native_table(baselines, "Baseline model table", [
         ["Model", "MdAE", "Overfitting", "MAE"],
         ["**Elastic Net**", "**$163**", "+6.6%", "$1,044"],
@@ -776,7 +763,7 @@ def build_presentation():
          72, 602, 1136, 24, 18, color=SECONDARY)
     back_link(baselines, selection)
 
-    tuning = new_slide(presentation, storyboard, "A15", "Hyperparameter tuning")
+    tuning = new_slide(presentation, storyboard, "A15")
     text(tuning, "Search and selection", "50 configurations per model; "
          "select the lowest weighted validation MdAE", 72, 142, 1136, 42, 28)
     tuning_columns = [
@@ -825,8 +812,7 @@ def build_presentation():
         "insurance types, and chronic condition counts.", selection, top=32,
     )
 
-    comparison = new_slide(presentation, storyboard, "A18",
-                           "XGBoost quantile: value over simple baselines")
+    comparison = new_slide(presentation, storyboard, "A18")
     text(comparison, "Baseline comparison introduction", "Compared XGBoost with "
          "population and age-group baselines based on training quantiles.\n"
          "The clearest gains were in the typical range and safety cushion.",
@@ -858,7 +844,7 @@ def build_presentation():
         "for XGBoost quantile regression across actual-cost and predicted-Q90 tiers.",
         results, box=(0, 0, 1280, 660), top=32,
     )
-    final_fairness = new_slide(presentation, storyboard, "A20")
+    final_fairness = new_slide(presentation, storyboard, "A20", show_title=False)
     final_fairness_plot = picture(final_fairness, SLIDES_DIR / "assets/"
             "xgb_quantile_test_subgroup_fairness.png",
             "Survey-weighted test median absolute error, coverage, and mean width "
@@ -873,8 +859,7 @@ def build_presentation():
     for run in fairness_slide_id.text_frame.paragraphs[0].runs:
         style_font(run.font, 14, color=SECONDARY)
 
-    shap_details = new_slide(presentation, storyboard, "A21",
-                             "SHAP explains how answers shape predictions")
+    shap_details = new_slide(presentation, storyboard, "A21")
     for heading, description, y, height in (
         ("Background data", "A reference sample drawn from training data. Its average "
          "plan-around estimate provides the starting point.", 148, 112),
@@ -904,10 +889,7 @@ def build_presentation():
             "and pharmacy bag.", 992.428, 456, 140, 140)
     back_link(shap_details, expanded)
 
-    shap_benchmark = new_slide(
-        presentation, storyboard, "A22",
-        "SHAP benchmarking: fastest configuration passing quality checks",
-    )
+    shap_benchmark = new_slide(presentation, storyboard, "A22")
     benchmark_title = next(shape for shape in shap_benchmark.shapes
                            if shape.name == "A22 title")
     benchmark_title.width = pixels(1160)
