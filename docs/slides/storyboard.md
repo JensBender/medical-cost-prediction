@@ -325,7 +325,8 @@ I compared six model architectures and selected Elastic Net, Random Forest,
 and XGBoost for hyperparameter tuning. This table shows their results after
 tuning. Elastic Net achieved the lowest median absolute error. However, the higher
 its predicted costs, the more it tended to underestimate actual costs, and its
-validation predictions never exceeded about $217.
+validation predictions never exceeded about $217. About half of U.S. adults spent
+more than that. So it won on the metric, but wasn't useful for planning.
 
 XGBoost's median residuals, on the other hand, generally stayed closer to zero,
 and its predictions reached about $2,100. It also had the lowest mean absolute
@@ -344,7 +345,8 @@ switch to quantile regression in XGBoost.
 **Transition:** Map the quantiles directly to the intended budgeting estimates.
 
 **Sources:** [README: hyperparameter tuning and model decision](../../README.md);
-[modeling notebook script](../../notebooks/2_modeling.py).
+[modeling notebook script](../../notebooks/2_modeling.py);
+[EDA/preprocessing notebook: median cost](../../notebooks/1_eda_and_preprocessing.ipynb).
 
 **Comparison rule:** All values on this slide are validation results for tuned
 point-estimate models. Do not compare $159 here with the final model's $240 test
@@ -1278,9 +1280,10 @@ showing increasing underprediction. Random Forest and XGBoost generally
 stayed closer to zero.
 
 The tree models also produced a wider prediction range. Elastic Net never
-predicted above about $217, compared with about $1,270 for Random Forest and
-$2,100 for XGBoost. Together, these findings made the tree models more
-promising for budgeting higher costs.
+predicted above about $217, which is below even the median cost of about $250.
+Random Forest predicted up to about $1,270 and XGBoost up to about $2,100.
+Together, these findings made the tree models more promising for budgeting higher
+costs.
 
 For questions:
 
