@@ -163,6 +163,31 @@ def back_link(slide, target, x=72, y=674, size=18, height=24):
     return link
 
 
+def appendix_links(slide, links, *, stacked_at=None, color=SECONDARY):
+    """Link a main slide to its appendix slides, given as (label, target) pairs.
+
+    The links share one footer line unless stacked_at gives an (x, y) position
+    for a column of links.
+    """
+    x, y = stacked_at or (72, 674)
+    text(slide, "Appendix label", "Appendix:", x, y, 88, 24, 18, color=color)
+    if stacked_at:
+        for index, (label, target) in enumerate(links, start=1):
+            link = text(slide, f"{label} appendix link", label, x, y + 26 * index,
+                        240, 24, 18, color=color, underline=True)
+            link.click_action.target_slide = target
+        return
+    content = [part for label, _ in links for part in ("  |  ", label)][1:]
+    line = text(slide, "Appendix links", content, 160, 674, 960, 24, 18, color=color)
+    for run, (_, target) in zip(line.text_frame.paragraphs[0].runs[::2], links):
+        run.font.underline = True
+        # python-pptx can link a text run to a URL, but not to another slide.
+        hyperlink = OxmlElement("a:hlinkClick")
+        hyperlink.set(qn("r:id"), slide.part.relate_to(target.part, RT.SLIDE))
+        hyperlink.set("action", "ppaction://hlinksldjump")
+        run._r.get_or_add_rPr().append(hyperlink)
+
+
 def rect(slide, name, x, y, width, height, fill=None):
     """Add a filled rectangle, or a thin outline when no fill is given."""
     shape = slide.shapes.add_shape(
@@ -331,12 +356,6 @@ def build_presentation():
     picture(problem, SLIDES_DIR / "assets/budget-planning.jpg",
             "Illustration of an adult considering a budget with a planner and calculator.",
             72, 120, 1136, 379)
-    text(problem, "Problem statement appendix label", "Appendix:",
-         72, 674, 90, 24, 18, color=SECONDARY)
-    healthcare_appendix_link = text(
-        problem, "Healthcare costs appendix link", "U.S. healthcare cost explainer",
-        168, 674, 704, 24, 18, color=SECONDARY, underline=True,
-    )
 
     data = new_slide(presentation, storyboard, "3",
                      "MEPS links accessible inputs to observed spending")
@@ -354,15 +373,6 @@ def build_presentation():
             "Illustration of a household survey interview: a respondent shows an empty "
             "wallet beside bills, while an interviewer listens with a laptop.",
             868, 148, 340, 453.333)
-    text(data, "Data appendix label", "Appendix:",
-         72, 674, 90, 24, 18, color=SECONDARY)
-    appendix_link = text(data, "MEPS appendix link", "MEPS overview",
-                         168, 674, 135, 24, 18, color=SECONDARY, underline=True)
-    text(data, "Data appendix separator", "|", 314, 674, 12, 24, 18,
-         color=SECONDARY, alignment=PP_ALIGN.CENTER)
-    features_appendix_link = text(data, "Input features appendix link", "Features",
-                                  340, 674, 90, 24, 18,
-                                  color=SECONDARY, underline=True)
 
     distribution = new_slide(presentation, storyboard, "4",
                              "Out-of-pocket costs: 20% of adults account for ~80%")
@@ -393,21 +403,6 @@ def build_presentation():
         paragraph.space_after = font_size(spacing)
         for run in paragraph.runs:
             style_font(run.font, 24, bold=heading)
-    text(distribution, "EDA appendix label", "Appendix:", 72, 588, 164, 22, 18,
-         color=SECONDARY)
-    outlier_appendix_link = text(
-        distribution, "Outlier appendix link", "Outlier analysis",
-        72, 614, 164, 24, 18, color=SECONDARY, underline=True,
-    )
-    distributions_appendix_link = text(
-        distribution, "Distributions appendix link", "Distributions",
-        72, 640, 164, 24, 18, color=SECONDARY, underline=True,
-    )
-    relationships_appendix_link = text(
-        distribution, "Feature-target relationships appendix link",
-        "Feature–target relations",
-        72, 666, 240, 24, 18, color=SECONDARY, underline=True,
-    )
 
     preprocessing = new_slide(presentation, storyboard, "5")
     preprocessing.background.fill.fore_color.rgb = RGBColor.from_string("020617")
@@ -420,12 +415,6 @@ def build_presentation():
             "Preprocessing pipeline fitted on training data: categorical input "
             "standardization, missing-value validation and imputation, health-burden "
             "feature derivation, scaling, and encoding.", 0, 0, 1280, 720)
-    text(preprocessing, "Preprocessing appendix label", "Appendix:",
-         20, 648, 200, 22, 18, color="94A3B8")
-    preparation_appendix_link = text(
-        preprocessing, "Data preparation appendix link", "Data preparation",
-        20, 674, 200, 24, 18, color="94A3B8", underline=True,
-    )
 
     selection = new_slide(presentation, storyboard, "6",
                           "Model selection: median error was not enough")
@@ -448,30 +437,6 @@ def build_presentation():
         ("Switch to quantile regression:", " Errors generally widen at higher predicted "
          "costs, so add budgeting ranges to communicate that uncertainty."),
     ], 72, 456, 1136, 180, 26, space_after=10)
-    text(selection, "Model selection appendix label", "Appendix:",
-         72, 674, 90, 24, 18, color=SECONDARY)
-    baseline_appendix_link = text(
-        selection, "Baseline models appendix link", "Baseline models",
-        168, 674, 140, 24, 18, color=SECONDARY, underline=True,
-    )
-    text(selection, "Model selection appendix separator", "|", 314, 674, 12, 24, 18,
-         color=SECONDARY, alignment=PP_ALIGN.CENTER)
-    tuning_appendix_link = text(
-        selection, "Hyperparameter tuning appendix link", "Hyperparameter tuning",
-        342, 674, 210, 24, 18, color=SECONDARY, underline=True,
-    )
-    text(selection, "Model diagnostics appendix separator", "|",
-         540, 674, 12, 24, 18, color=SECONDARY, alignment=PP_ALIGN.CENTER)
-    residuals_appendix_link = text(
-        selection, "Heteroscedasticity appendix link", "Heteroscedasticity",
-        568, 674, 190, 24, 18, color=SECONDARY, underline=True,
-    )
-    text(selection, "Subgroup reliability appendix separator", "|",
-         738, 674, 12, 24, 18, color=SECONDARY, alignment=PP_ALIGN.CENTER)
-    reliability_appendix_link = text(
-        selection, "Subgroup reliability appendix link", "Subgroup reliability",
-        766, 674, 205, 24, 18, color=SECONDARY, underline=True,
-    )
 
     quantiles = new_slide(presentation, storyboard, "7",
                           "Quantile regression: budgeting for uncertainty")
@@ -527,21 +492,6 @@ def build_presentation():
                             [(label, True), detail], 72, 542 + index * 58,
                             1136, 36, 26)
         add_bullet(bullet_shape.text_frame.paragraphs[0])
-    text(results, "Audit appendix label", "Appendix:",
-         72, 674, 88, 24, 18, color=SECONDARY)
-    audit_appendix_links = text(
-        results, "Audit appendix links",
-        ["Value over simple baselines", "  |  ", "Subgroup reliability",
-         "  |  ", "Subgroup fairness"],
-        160, 674, 960, 24, 18, color=SECONDARY,
-    )
-    (comparison_appendix_link, _, final_reliability_appendix_link,
-     _, final_fairness_appendix_link) = (
-        audit_appendix_links.text_frame.paragraphs[0].runs
-    )
-    comparison_appendix_link.font.underline = True
-    final_reliability_appendix_link.font.underline = True
-    final_fairness_appendix_link.font.underline = True
 
     example = new_slide(presentation, storyboard, "9", "Example prediction output")
     expanded = new_slide(presentation, storyboard, "10", "Example prediction output")
@@ -611,23 +561,6 @@ def build_presentation():
             run = paragraph.add_run()
             run.text = content
             style_font(run.font, 26, bold=bold)
-
-    text(expanded, "SHAP appendix label", "Appendix:",
-         72, 674, 86, 24, 18, color=SECONDARY)
-    shap_details_link = text(expanded, "SHAP details appendix link", "SHAP details",
-                             160, 674, 112, 24, 18, color=SECONDARY, underline=True)
-    text(expanded, "SHAP appendix separator", "|", 280, 674, 12, 24, 18,
-         color=SECONDARY, alignment=PP_ALIGN.CENTER)
-    shap_benchmark_link = text(
-        expanded, "SHAP benchmarking appendix link", "SHAP benchmarking",
-        306, 674, 174, 24, 18, color=SECONDARY, underline=True,
-    )
-    text(expanded, "Feature importance appendix separator", "|", 488, 674, 12, 24, 18,
-         color=SECONDARY, alignment=PP_ALIGN.CENTER)
-    feature_importance_link = text(
-        expanded, "Feature importance appendix link", "Feature importance",
-        514, 674, 220, 24, 18, color=SECONDARY, underline=True,
-    )
 
     next_steps = new_slide(presentation, storyboard, "11",
                            "Next step: an API and web interface")
@@ -724,14 +657,12 @@ def build_presentation():
         "terms, HSA/FSA planning, and the project target.", problem,
         box=(20, 0, 1240, 660), back_x=72,
     )
-    healthcare_appendix_link.click_action.target_slide = healthcare_overview
 
     meps_overview = figure_slide(
         presentation, storyboard, "A2", WORKSPACE_DIR / "assets/infographic_meps_data.jpg",
         "MEPS household, provider, and employer survey components and the 2023 "
         "data used in this project.", data, box=(20, 0, 1240, 660), back_x=72,
     )
-    appendix_link.click_action.target_slide = meps_overview
 
     feature_values = new_slide(presentation, storyboard, "A3",
                                "Preprocessor input features")
@@ -778,7 +709,6 @@ def build_presentation():
                         style_font(run.font, 24, bold=row_index == 0 or is_group)
     for feature_slide in (feature_values, feature_answers):
         back_link(feature_slide, data)
-    features_appendix_link.click_action.target_slide = feature_values
 
     outliers = new_slide(
         presentation, storyboard, "A5",
@@ -811,7 +741,6 @@ def build_presentation():
           ("Retained all outliers as plausible, valuable training examples.", False)],
          72, 583.56, 1136, 42, 30)
     back_link(outliers, distribution)
-    outlier_appendix_link.click_action.target_slide = outliers
     eda_slides = {
         slide_id: figure_slide(presentation, storyboard, slide_id,
                                WORKSPACE_DIR / "figures/eda" / filename,
@@ -835,8 +764,6 @@ def build_presentation():
              "and access to care."),
         ]
     }
-    distributions_appendix_link.click_action.target_slide = eda_slides["A6"]
-    relationships_appendix_link.click_action.target_slide = eda_slides["A9"]
 
     preparation = new_slide(presentation, storyboard, "A13", "Data preparation")
     text(preparation, "Preparation heading", "Prepare MEPS data",
@@ -866,7 +793,6 @@ def build_presentation():
          "Random split within each group: 80% train, 10% validation, 10% test",
          72, 554.31, 1136, 38, 25)
     back_link(preparation, preprocessing)
-    preparation_appendix_link.click_action.target_slide = preparation
 
     baselines = new_slide(presentation, storyboard, "A14", "Baseline models")
     baseline_table = native_table(baselines, [
@@ -897,7 +823,6 @@ def build_presentation():
          "Overfitting is the percentage change in MdAE from training to validation.",
          72, 602, 1136, 24, 18, color=SECONDARY)
     back_link(baselines, selection)
-    baseline_appendix_link.click_action.target_slide = baselines
 
     tuning = new_slide(presentation, storyboard, "A15", "Hyperparameter tuning")
     text(tuning, "Search and selection", "50 configurations per model; "
@@ -933,15 +858,14 @@ def build_presentation():
             text(tuning, f"{model} parameter {index + 1}", parameter,
                  x, 280 + index * 44, width, 34, 24)
     back_link(tuning, selection)
-    tuning_appendix_link.click_action.target_slide = tuning
-    residuals_appendix_link.click_action.target_slide = figure_slide(
+    residuals = figure_slide(
         presentation, storyboard, "A16",
         WORKSPACE_DIR / "figures/evaluation/tuned_models_validation_heteroscedasticity.png",
         "Validation residuals versus predicted costs for tuned Elastic Net, "
         "Random Forest, and XGBoost, with survey-weighted median residuals "
         "and interquartile ranges.", selection,
     )
-    reliability_appendix_link.click_action.target_slide = figure_slide(
+    reliability = figure_slide(
         presentation, storyboard, "A17",
         SLIDES_DIR / "assets/tuned_models_validation_subgroup_reliability.png",
         "Survey-weighted validation median absolute errors for tuned Elastic "
@@ -1009,15 +933,6 @@ def build_presentation():
     fairness_slide_id.height = pixels(18)
     for run in fairness_slide_id.text_frame.paragraphs[0].runs:
         style_font(run.font, 14, color=SECONDARY)
-    for run, target in (
-        (comparison_appendix_link, comparison),
-        (final_reliability_appendix_link, final_reliability),
-        (final_fairness_appendix_link, final_fairness),
-    ):
-        hyperlink = OxmlElement("a:hlinkClick")
-        hyperlink.set(qn("r:id"), results.part.relate_to(target.part, RT.SLIDE))
-        hyperlink.set("action", "ppaction://hlinksldjump")
-        run._r.get_or_add_rPr().append(hyperlink)
 
     shap_details = new_slide(presentation, storyboard, "A21",
                              "SHAP explains how answers shape predictions")
@@ -1062,7 +977,6 @@ def build_presentation():
             "The same example user shown on slides 9 and 10, holding a medical bill "
             "and pharmacy bag.", 992.428, 456, 140, 140)
     back_link(shap_details, expanded)
-    shap_details_link.click_action.target_slide = shap_details
 
     shap_benchmark = new_slide(
         presentation, storyboard, "A22",
@@ -1095,7 +1009,6 @@ def build_presentation():
             "Illustrated homage to Lloyd Shapley adjusting two knobs while holding "
             "a stopwatch, with labelled background data and permutation rounds knobs "
             "and a PASS card on the test bench.", 928, 148, 280, 444)
-    shap_benchmark_link.click_action.target_slide = shap_benchmark
     back_link(shap_benchmark, expanded)
 
     importance_slides = [
@@ -1119,7 +1032,32 @@ def build_presentation():
              "gain across all four quantiles on the training data."),
         ]
     ]
-    feature_importance_link.click_action.target_slide = importance_slides[0]
+
+    appendix_links(problem, [("U.S. healthcare cost explainer", healthcare_overview)])
+    appendix_links(data, [("MEPS overview", meps_overview), ("Features", feature_values)])
+    appendix_links(distribution, [
+        ("Outlier analysis", outliers),
+        ("Distributions", eda_slides["A6"]),
+        ("Feature–target relations", eda_slides["A9"]),
+    ], stacked_at=(72, 588))
+    appendix_links(preprocessing, [("Data preparation", preparation)],
+                   stacked_at=(20, 648), color="94A3B8")
+    appendix_links(selection, [
+        ("Baseline models", baselines),
+        ("Hyperparameter tuning", tuning),
+        ("Heteroscedasticity", residuals),
+        ("Subgroup reliability", reliability),
+    ])
+    appendix_links(results, [
+        ("Value over simple baselines", comparison),
+        ("Subgroup reliability", final_reliability),
+        ("Subgroup fairness", final_fairness),
+    ])
+    appendix_links(expanded, [
+        ("SHAP details", shap_details),
+        ("SHAP benchmarking", shap_benchmark),
+        ("Feature importance", importance_slides[0]),
+    ])
     return presentation
 
 
