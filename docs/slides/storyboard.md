@@ -840,16 +840,16 @@ right, with code in a monospace font.
 Each person in MEPS stands for a different number of U.S. adults: about 17,600
 on average, but anywhere from about 500 to over 130,000. Ignoring that changes
 what the model learns. In the sample, 20.7% of adults had zero costs; in the
-population, it was 22.3%. Without weights, the model learns the sample, not the
-people who will use the app. So I pass the weights when training and in every
-metric when evaluating.
+population, it was 22.3%. Without weights, the model learns from the sample, not
+the U.S. adult population the app is designed for. So I pass the weights for
+model training and for calculating evaluation metrics.
 
-If you do this in your own project, there are two catches. First, a
+If you do this in your own project, standard libraries handle the weights:
+scikit-learn and XGBoost models accept them in training, and scikit-learn's
+metrics accept them in evaluation. But there are two catches. First, a
 scikit-learn pipeline won't accept sample_weight directly; you have to name the
-step. That one at least fails with an error. The second one is silent:
-hyperparameter search passes the weights to training but scores the candidates
-without them, unless you turn on metadata routing. I wrote my own tuning loop
-with ParameterSampler, so the weights reached both training and scoring.
+step. Second, hyperparameter search scores the candidates without weights,
+unless you turn on metadata routing.
 
 For questions:
 
@@ -860,10 +860,6 @@ Scaling to average 1: The project divides the training weights by their mean.
 This keeps model fitting numerically stable without changing anyone's relative
 weight. It also keeps weight-based settings such as XGBoost's
 min_child_weight on their usual scale.
-
-Weighted median absolute error: The project uses its own weighted median
-absolute error function. Scikit-learn's median_absolute_error also accepts
-sample_weight and gives the same result.
 
 **Transition:** Return to the main data slide or continue with questions.
 
