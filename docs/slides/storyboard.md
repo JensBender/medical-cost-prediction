@@ -798,8 +798,7 @@ or prisons. The project further restricts the data to adults.
 [MEPS employer insurance component](https://meps.ahrq.gov/mepsweb/survey_comp/Insurance.jsp);
 [MEPS 2023: consolidated household data](https://meps.ahrq.gov/data_stats/download_data/pufs/h251/h251doc.shtml);
 [MEPS household panel design](https://meps.ahrq.gov/mepsweb/survey_comp/hc_data_collection.jsp);
-[EDA notebook](../../notebooks/1_eda_and_preprocessing.py);
-[modeling helpers](../../src/modeling.py).
+[EDA notebook](../../notebooks/1_eda_and_preprocessing.py).
 
 ### A3 — Survey weights: model the population, not the sample
 
@@ -854,17 +853,17 @@ with ParameterSampler, so the weights reached both training and scoring.
 
 For questions:
 
-Weights: `PERWT23F` adjusts for unequal chances of being selected and for
+Weights: PERWT23F adjusts for unequal chances of being selected and for
 nonresponse. The 14,768 adults represent about 260 million U.S. adults.
 
 Scaling to average 1: The project divides the training weights by their mean.
 This keeps model fitting numerically stable without changing anyone's relative
 weight. It also keeps weight-based settings such as XGBoost's
-`min_child_weight` on their usual scale.
+min_child_weight on their usual scale.
 
 Weighted median absolute error: The project uses its own weighted median
-absolute error function. Scikit-learn's `median_absolute_error` also accepts
-`sample_weight` and gives the same result.
+absolute error function. Scikit-learn's median_absolute_error also accepts
+sample_weight and gives the same result.
 
 **Transition:** Return to the main data slide or continue with questions.
 
