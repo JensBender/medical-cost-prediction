@@ -806,32 +806,27 @@ or prisons. The project further restricts the data to adults.
 
 **On the slide**
 
-- U.S. adults represented by one respondent: **17,584** average, **502**
-  minimum, **131,657** maximum
+- A single respondent stands for 17,584 U.S. adults on average, from 502 to 131,657
+- Without weights, the model learns the sample: 20.7% zero costs, not the
+  population's 22.3%
 - **Use them in training and evaluation:**
 
   ```python
   # Training
-  model.fit(
-      X_train, y_train,
-      sample_weight=w_train,
-  )
+  model.fit(X_train, y_train, sample_weight=w_train)
 
-  # Evaluation: every metric weighted
-  median_absolute_error(
-      y_val, y_pred, sample_weight=w_val,
-  )
+  # Evaluation
+  median_absolute_error(y_val, y_pred, sample_weight=w_val)
   ```
 
 - **Watch out:**
-  - **Pipelines:** `Pipeline.fit(sample_weight=w)` raises an error. Name the
-    step: `model__sample_weight=w`.
-  - **Hyperparameter search:** `RandomizedSearchCV` scores without weights by
-    default. Turn on metadata routing or write your own loop.
+  - **Pipelines:** Name the step, as in `model__sample_weight=w`
+  - **Hyperparameter search:** Scoring then ignores the weights. Turn on
+    metadata routing.
 
-**Visual:** Three large teal numbers below a one-line caption. Below them, a
-code block on a pale background on the left and two "Watch out" bullets on the
-right, with code in a monospace font.
+**Visual:** Two bullets, then a full-width code block on a pale background
+with one line per call and a blank line between them, then the two "Watch out" bullets, with code in a
+monospace font.
 
 **Backlink:** MEPS data slide (slide 3).
 
@@ -848,7 +843,7 @@ If you do this in your own project, standard libraries handle the weights:
 scikit-learn and XGBoost models accept them in training, and scikit-learn's
 metrics accept them in evaluation. But there are two catches. First, a
 scikit-learn pipeline won't accept sample_weight directly; you have to name the
-step. Second, hyperparameter search scores the candidates without weights,
+step. Second, hyperparameter search then scores the candidates without weights,
 unless you turn on metadata routing.
 
 For questions:
@@ -860,6 +855,9 @@ Scaling to average 1: The project divides the training weights by their mean.
 This keeps model fitting numerically stable without changing anyone's relative
 weight. It also keeps weight-based settings such as XGBoost's
 min_child_weight on their usual scale.
+
+Cross-validation: cross_validate and cross_val_score score without weights
+unless metadata routing is on, even without a pipeline.
 
 **Transition:** Return to the main data slide or continue with questions.
 

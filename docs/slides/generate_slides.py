@@ -653,38 +653,36 @@ def build_presentation():
     )
 
     survey_weights = new_slide(presentation, storyboard, "A3")
-    text(survey_weights, "Weights caption", "U.S. adults represented by one respondent",
-         72, 128, 1136, 34, 26)
-    for index, (value, label) in enumerate((
-        ("17,584", "average"), ("502", "minimum"), ("131,657", "maximum"),
+    facts = text(survey_weights, "Survey weight facts", "", 72, 128, 1136, 90, 26)
+    for index, line in enumerate((
+        "A single respondent stands for 17,584 U.S. adults on average, from 502 to 131,657",
+        "Without weights, the model learns the sample: 20.7% zero costs, not the "
+        "population's 22.3%",
     )):
-        text(survey_weights, f"Weight {label}", value, 72 + 300 * index, 166,
-             280, 58, 48, color=TEAL, bold=True)
-        text(survey_weights, f"Weight {label} label", label, 72 + 300 * index, 226,
-             280, 28, 22, color=SECONDARY)
+        paragraph = (facts.text_frame.paragraphs[0] if index == 0
+                     else facts.text_frame.add_paragraph())
+        paragraph.text = line
+        paragraph.space_after = Pt(10)
+        style_font(paragraph.font, 26)
+        add_bullet(paragraph)
     text(survey_weights, "Usage heading", "Use them in training and evaluation",
-         72, 288, 580, 36, 28, bold=True)
-    rect(survey_weights, "Code background", 72, 336, 580, 270, PALE)
+         72, 236, 1136, 36, 28, bold=True)
+    rect(survey_weights, "Code background", 72, 282, 1136, 162, PALE)
     text(survey_weights, "Weighted training and evaluation code",
          "# Training\n"
-         "model.fit(\n"
-         "    X_train, y_train,\n"
-         "    sample_weight=w_train,\n"
-         ")\n"
+         "model.fit(X_train, y_train, sample_weight=w_train)\n"
          "\n"
-         "# Evaluation: every metric weighted\n"
-         "median_absolute_error(\n"
-         "    y_val, y_pred, sample_weight=w_val,\n"
-         ")", 92, 352, 548, 240, 20, font=CODE_FONT)
-    text(survey_weights, "Caveats heading", "Watch out", 692, 288, 516, 36, 28, bold=True)
+         "# Evaluation\n"
+         "median_absolute_error(y_val, y_pred, sample_weight=w_val)",
+         92, 296, 1096, 134, 22, font=CODE_FONT)
+    text(survey_weights, "Caveats heading", "Watch out", 72, 470, 1136, 36, 28, bold=True)
     for index, (y, height, runs) in enumerate((
-        (336, 120, [("Pipelines: ", True), "`Pipeline.fit(sample_weight=w)`",
-                    " raises an error. Name the step: ", "`model__sample_weight=w`"]),
-        (474, 150, [("Hyperparameter search: ", True), "`RandomizedSearchCV`",
-                    " scores without weights by default. Turn on metadata routing "
-                    "or write your own loop."]),
+        (516, 40, [("Pipelines: ", True), "Name the step, as in ",
+                   "`model__sample_weight=w`"]),
+        (564, 40, [("Hyperparameter search: ", True), "Scoring then ignores the weights. "
+                   "Turn on metadata routing."]),
     )):
-        caveat = text(survey_weights, f"Caveat {index + 1}", runs, 692, y, 516, height, 24)
+        caveat = text(survey_weights, f"Caveat {index + 1}", runs, 72, y, 1136, height, 26)
         add_bullet(caveat.text_frame.paragraphs[0])
         code_spans(caveat)
     back_link(survey_weights, data)
