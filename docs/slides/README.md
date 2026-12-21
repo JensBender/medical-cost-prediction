@@ -6,8 +6,8 @@ PowerPoint. It reads slide titles and speaker notes from the storyboard, so chan
 those only there. The exception is the shorter title on slides 9 and 10, which is
 set in the generator. Update both files when changing other slide content.
 
-The deck contains 12 main slides and 27 appendix slides. The cover is unnumbered;
-the remaining main slides display 2–12, and appendix slides display A1–A27.
+The deck contains 12 main slides and 28 appendix slides. The cover is unnumbered;
+the remaining main slides display 2–12, and appendix slides display A1–A28.
 Main slides link to related appendix topics, which link back to the referring
 main slide. The storyboard lists the topics and presentation order.
 

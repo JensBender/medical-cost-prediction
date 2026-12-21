@@ -1,6 +1,6 @@
 # Medical cost prediction: presentation storyboard
 
-Status: twelve main slides and twenty-seven appendix slides are generated.
+Status: twelve main slides and twenty-eight appendix slides are generated.
 
 ## Presentation context
 
@@ -12,7 +12,7 @@ Status: twelve main slides and twenty-seven appendix slides are generated.
 - **Language:** English.
 - **Length:** 10–12 minutes of speaking, excluding questions. Recorded slide
   timings total 10:45.
-- **Structure:** a cover, eleven content slides, and twenty-seven appendix slides.
+- **Structure:** a cover, eleven content slides, and twenty-eight appendix slides.
   Appendix slides follow their first reference in the main presentation;
   unreferenced slides sit with their related topic.
 - **Slide numbering:** Display 2–12 on the main content slides, with the cover
@@ -152,8 +152,9 @@ spending, with survey weights supporting population-level training and evaluatio
 
 **Visual:** Bullet list beside a [household survey illustration](assets/household-survey.png).
 
-**Appendix links:** [MEPS overview (A2)](#a2--meps-survey-overview) and
-[Features (A3–A4)](#a3--preprocessor-input-features).
+**Appendix links:** [MEPS overview (A2)](#a2--meps-survey-overview),
+[Survey weights (A3)](#a3--survey-weights-model-the-population-not-the-sample), and
+[Features (A4–A5)](#a4--preprocessor-input-features).
 
 **Speaker notes — 1:40 (rehearsed)**
 
@@ -210,7 +211,7 @@ supplement household reports for selected services; not every payment is
 independently verified. MEPS edits inconsistent reports and imputes missing
 expenditures before aggregating the annual total.
 
-See A3–A4 for preprocessor input features, counts, and possible feature reduction.
+See A4–A5 for preprocessor input features, counts, and possible feature reduction.
 Preprocessing is fitted on training data. The 80/10/10 split is random within
 spending groups, with a separate zero-cost group and finer bins for high costs
 to reduce imbalances in rare, expensive cases. Discuss the split after the
@@ -232,9 +233,9 @@ parts of model performance.
 **Visual:** Large [Lorenz curve](../../figures/eda/lorenz_curve.png) with the
 primary and supporting metrics in the left margin.
 
-**Appendix links:** [Outlier analysis (A5)](#a5--outliers-greater-health-burden-and-higher-cost-risk),
-[Distributions (A6–A8)](#a6--distributions-numerical-features), and
-[Feature–target relations (A9–A12)](#a9--featuretarget-relationships-correlations).
+**Appendix links:** [Outlier analysis (A6)](#a6--outliers-greater-health-burden-and-higher-cost-risk),
+[Distributions (A7–A9)](#a7--distributions-numerical-features), and
+[Feature–target relations (A10–A13)](#a10--featuretarget-relationships-correlations).
 
 **Speaker notes — 1:15 (rehearsed)**
 
@@ -272,7 +273,7 @@ rendered from the [SVG source](../../assets/preprocessing_pipeline.svg).
 
 **Visual:** Full-slide diagram on a matching dark navy background.
 
-**Appendix link:** [Data preparation (A13)](#a13--data-preparation).
+**Appendix link:** [Data preparation (A14)](#a14--data-preparation).
 
 **Speaker notes — 0:30 (rehearsed)**
 
@@ -314,10 +315,10 @@ change in MdAE from training to validation.”
 
 **Visual:** Comparison table followed by the three model-selection points.
 
-**Appendix links:** [Baseline models (A14)](#a14--baseline-models) |
-[Hyperparameter tuning (A15)](#a15--hyperparameter-tuning) |
-[Heteroscedasticity (A16)](#a16--heteroscedasticity) |
-[Subgroup reliability (A17)](#a17--subgroup-reliability).
+**Appendix links:** [Baseline models (A15)](#a15--baseline-models) |
+[Hyperparameter tuning (A16)](#a16--hyperparameter-tuning) |
+[Heteroscedasticity (A17)](#a17--heteroscedasticity) |
+[Subgroup reliability (A18)](#a18--subgroup-reliability).
 
 **Speaker notes — 1:15 (rehearsed)**
 
@@ -438,7 +439,7 @@ intervals from 1,000 resamples of test-set rows.”
 
 **Visual:** Results table above the baseline comparison and subgroup summary.
 
-**Appendix links:** Value over simple baselines (A18) | Subgroup reliability (A19) | Subgroup fairness (A20).
+**Appendix links:** Value over simple baselines (A19) | Subgroup reliability (A20) | Subgroup fairness (A21).
 
 **Speaker notes — 1:30 (rehearsed)**
 
@@ -476,7 +477,7 @@ performance level.
 
 **Sources:** [README: release gates](../../README.md);
 [modeling notebook: test comparison with simple baselines](../../notebooks/2_modeling.py).
-Detailed baseline comparisons and scoring definitions are in A18.
+Detailed baseline comparisons and scoring definitions are in A19.
 
 ### 9 — Example prediction output (high cost profile)
 
@@ -579,9 +580,9 @@ population and age-group medians provide context.
 | Typical American | $268 |
 | Typical for ages 65+ | $657 |
 
-**Appendix links:** [SHAP details (A21)](#a21--shap-explains-how-answers-shape-predictions)
-| [SHAP benchmarking (A22)](#a22--shap-benchmarking-fastest-configuration-passing-quality-checks)
-| [Feature importance (A23)](#a23--shap-feature-importance-overall-importance).
+**Appendix links:** [SHAP details (A22)](#a22--shap-explains-how-answers-shape-predictions)
+| [SHAP benchmarking (A23)](#a23--shap-benchmarking-fastest-configuration-passing-quality-checks)
+| [Feature importance (A24)](#a24--shap-feature-importance-overall-importance).
 
 **Visual:** Match slide 9's title, profile description, example-user image, and
 border. Below the three estimates, place SHAP contributions on the left and
@@ -714,7 +715,7 @@ I’m happy to take questions.”
 Each appendix slide answers a specific follow-up question. Rehearsed timings
 are recorded where available; other timings are estimates for optional use.
 
-A23–A27 use full-slide plots, centered horizontally with their aspect ratios
+A24–A28 use full-slide plots, centered horizontally with their aspect ratios
 preserved. The figures supply their own titles and footnotes. Back links to
 slide 10 and appendix slide numbers sit in the bottom corners outside the
 images' horizontal bounds.
@@ -790,11 +791,6 @@ or prisons. The project further restricts the data to adults.
 
 **Transition:** Return to the main data slide or continue with questions.
 
-**Detail for questions:** `PERWT23F` supplies person weights. Training, metrics,
-and simple benchmarks use these weights. They do not by themselves remove
-missing-feature bias, guarantee representativeness of future app users, or
-account for survey clustering in uncertainty estimates.
-
 **Promote:** After 3 for survey background; allow 1:00.
 
 **Sources:** [AHRQ: MEPS overview](https://www.ahrq.gov/data/meps.html);
@@ -805,7 +801,82 @@ account for survey clustering in uncertainty estimates.
 [EDA notebook](../../notebooks/1_eda_and_preprocessing.py);
 [modeling helpers](../../src/modeling.py).
 
-### A3 — Preprocessor input features
+### A3 — Survey weights: model the population, not the sample
+
+**Question:** How are the survey weights used, and why do they matter?
+
+**On the slide**
+
+- U.S. adults represented by one respondent: **17,584** average, **502**
+  minimum, **131,657** maximum
+- **Use them in training and evaluation:**
+
+  ```python
+  # Training
+  model.fit(
+      X_train, y_train,
+      sample_weight=w_train,
+  )
+
+  # Evaluation: every metric weighted
+  median_absolute_error(
+      y_val, y_pred, sample_weight=w_val,
+  )
+  ```
+
+- **Watch out:**
+  - **Pipelines:** `Pipeline.fit(sample_weight=w)` raises an error. Name the
+    step: `model__sample_weight=w`.
+  - **Hyperparameter search:** `RandomizedSearchCV` scores without weights by
+    default. Turn on metadata routing or write your own loop.
+
+**Visual:** Three large teal numbers below a one-line caption. Below them, a
+code block on a pale background on the left and two "Watch out" bullets on the
+right, with code in a monospace font.
+
+**Backlink:** MEPS data slide (slide 3).
+
+**Speaker notes — about 1:00 (estimated)**
+
+Each person in MEPS stands for a different number of U.S. adults: about 17,600
+on average, but anywhere from about 500 to over 130,000. Ignoring that changes
+what the model learns. In the sample, 20.7% of adults had zero costs; in the
+population, it was 22.3%. Without weights, the model learns the sample, not the
+people who will use the app. So I pass the weights when training and in every
+metric when evaluating.
+
+If you do this in your own project, there are two catches. First, a
+scikit-learn pipeline won't accept sample_weight directly; you have to name the
+step. That one at least fails with an error. The second one is silent:
+hyperparameter search passes the weights to training but scores the candidates
+without them, unless you turn on metadata routing. I wrote my own tuning loop
+with ParameterSampler, so the weights reached both training and scoring.
+
+For questions:
+
+Weights: `PERWT23F` adjusts for unequal chances of being selected and for
+nonresponse. The 14,768 adults represent about 260 million U.S. adults.
+
+Scaling to average 1: The project divides the training weights by their mean.
+This keeps model fitting numerically stable without changing anyone's relative
+weight. It also keeps weight-based settings such as XGBoost's
+`min_child_weight` on their usual scale.
+
+Weighted median absolute error: The project uses its own weighted median
+absolute error function. Scikit-learn's `median_absolute_error` also accepts
+`sample_weight` and gives the same result.
+
+**Transition:** Return to the main data slide or continue with questions.
+
+**Promote:** After 3 for a technical audience; allow 1:00.
+
+**Sources:** [README: survey weights](../../README.md);
+[EDA notebook: survey weights](../../notebooks/1_eda_and_preprocessing.py);
+[modeling helpers](../../src/modeling.py);
+[Elastic Net tuning script](../../scripts/tune_elastic_net.py);
+[scikit-learn: metadata routing](https://scikit-learn.org/stable/metadata_routing.html).
+
+### A4 — Preprocessor input features
 
 **Question:** What information is supplied to the preprocessing pipeline?
 
@@ -825,7 +896,7 @@ account for survey clustering in uncertainty estimates.
 | Physical health | Numerical | 1 = Excellent, 2 = Very good, 3 = Good, 4 = Fair, 5 = Poor |
 | Mental health | Numerical | 1 = Excellent, 2 = Very good, 3 = Good, 4 = Fair, 5 = Poor |
 
-**Visual:** Feature table; the remaining 16 yes/no inputs continue on A4.
+**Visual:** Feature table; the remaining 16 yes/no inputs continue on A5.
 
 **Speaker notes**
 
@@ -865,7 +936,7 @@ improve the experience.
 [product requirements: input form](../specs/product_requirements.md);
 [MEPS 2023: income construction and family definitions](https://meps.ahrq.gov/data_stats/download_data/pufs/h251/h251doc.shtml).
 
-### A4 — Preprocessor input features: yes/no
+### A5 — Preprocessor input features: yes/no
 
 **Question:** Which conditions, limitations, and other yes/no inputs are used?
 
@@ -907,7 +978,7 @@ so the marital and employment categories can stay simple.
 [MEPS 2023: condition questions](https://meps.ahrq.gov/survey_comp/hc_survey/2023/PE_2023.htm);
 [MEPS 2023: household interviews and smoking questionnaire](https://meps.ahrq.gov/data_stats/download_data/pufs/h251/h251doc.shtml).
 
-### A5 — Outliers: greater health burden and higher cost risk
+### A6 — Outliers: greater health burden and higher cost risk
 
 **Question:** How were outliers identified, and why were they retained?
 
@@ -954,7 +1025,7 @@ threshold is defined across all people in the training data.
 **Sources:** [README: outlier analysis](../../README.md#outlier-analysis-details);
 [EDA notebook: detection and profiling](../../notebooks/1_eda_and_preprocessing.py).
 
-### A6 — Distributions: numerical features
+### A7 — Distributions: numerical features
 
 **Question:** How are the numerical features distributed?
 
@@ -981,7 +1052,7 @@ the preprocessing pipeline using medians from the training data.
 [preprocessing pipeline](../../src/pipeline.py);
 [MEPS 2023: missing-value codes](https://meps.ahrq.gov/data_stats/download_data/pufs/h251/h251doc.shtml).
 
-### A7 — Distributions: categorical features
+### A8 — Distributions: categorical features
 
 **Question:** How are the categorical features distributed?
 
@@ -1004,7 +1075,7 @@ evaluation.
 [categorical distributions](../../figures/eda/categorical_distributions.png);
 [EDA notebook: sample and population comparisons](../../notebooks/1_eda_and_preprocessing.py).
 
-### A8 — Distributions: binary features
+### A9 — Distributions: binary features
 
 **Question:** How common are the binary feature categories?
 
@@ -1019,7 +1090,7 @@ Joint pain, high blood pressure, and high cholesterol are common. Severe conditi
 **Sources:** [README: distributions](../../README.md#distributions);
 [binary distributions](../../figures/eda/binary_distributions.png).
 
-### A9 — Feature–target relationships: correlations
+### A10 — Feature–target relationships: correlations
 
 **Question:** Which features are associated with costs and with one another?
 
@@ -1037,7 +1108,7 @@ Family size has the strongest negative association at −0.22.
 **Sources:** [README: relationships](../../README.md#main-relationships);
 [correlation heatmap](../../figures/eda/correlation_heatmap.png).
 
-### A10 — Feature–target relationships: numerical features
+### A11 — Feature–target relationships: numerical features
 
 **Question:** How do costs vary with the numerical features?
 
@@ -1056,7 +1127,7 @@ have very different out-of-pocket costs, ranging from zero to high costs.
 **Sources:** [README: numerical relationships](../../README.md#numerical-feature-target-relationships);
 [numerical relationships](../../figures/eda/numerical_feature_target_relationships.png).
 
-### A11 — Feature–target relationships: categorical features
+### A12 — Feature–target relationships: categorical features
 
 **Question:** How do cost distributions differ across categorical feature groups?
 
@@ -1081,7 +1152,7 @@ healthcare need.
 **Sources:** [README: categorical relationships](../../README.md#categorical-feature-target-relationships);
 [categorical relationships](../../figures/eda/categorical_feature_target_relationships.png).
 
-### A12 — Feature–target relationships: binary features
+### A13 — Feature–target relationships: binary features
 
 **Question:** How do costs differ between the two categories of each binary feature?
 
@@ -1099,7 +1170,7 @@ spending.
 **Sources:** [README: binary relationships](../../README.md#binary-feature-target-relationships);
 [binary relationships](../../figures/eda/binary_feature_target_relationships.png).
 
-### A13 — Data preparation
+### A14 — Data preparation
 
 **Question:** How was the raw survey data prepared and split for modeling?
 
@@ -1144,7 +1215,7 @@ allow 1:00.
 [stratification helper](../../src/stats.py);
 [EDA/preprocessing notebook](../../notebooks/1_eda_and_preprocessing.py).
 
-### A14 — Baseline models
+### A15 — Baseline models
 
 **Question:** Which models were compared before tuning, and why were three selected?
 
@@ -1193,7 +1264,7 @@ promising candidate for capturing nonlinear interactions.”
 [baseline training script](../../scripts/train_baseline.py);
 [LLM benchmark script](../../scripts/benchmark_llm.py).
 
-### A15 — Hyperparameter tuning
+### A16 — Hyperparameter tuning
 
 **Question:** How were the three models tuned and their configurations selected?
 
@@ -1258,7 +1329,7 @@ alongside sampling and penalties to control overfitting.
 [Random Forest tuning script](../../scripts/tune_random_forest.py);
 [XGBoost tuning script](../../scripts/tune_xgboost.py).
 
-### A16 — Heteroscedasticity
+### A17 — Heteroscedasticity
 
 **Question:** What did the residual analysis reveal about the tuned models?
 
@@ -1298,7 +1369,7 @@ predictions from compressing the main pattern.
 **Sources:** [README: heteroscedasticity](../../README.md#tuned-models-heteroscedasticity);
 [modeling notebook](../../notebooks/2_modeling.py).
 
-### A17 — Subgroup reliability
+### A18 — Subgroup reliability
 
 **Question:** How did the tuned models compare across reliability subgroups?
 
@@ -1329,7 +1400,7 @@ necessarily contain the same people.
 **Sources:** [README: subgroup reliability](../../README.md#tuned-models-subgroup-reliability);
 [modeling notebook](../../notebooks/2_modeling.py).
 
-### A18 — XGBoost quantile: value over simple baselines
+### A19 — XGBoost quantile: value over simple baselines
 
 **Question:** Does XGBoost improve on population and age-group estimates?
 
@@ -1385,7 +1456,7 @@ zero, so that improvement remains uncertain.
 **Sources:** [README: baseline comparison](../../README.md#final-model-value-over-simple-baselines);
 [modeling notebook: baseline comparison and paired bootstrap](../../notebooks/2_modeling.py).
 
-### A19 — XGBoost quantile: subgroup reliability
+### A20 — XGBoost quantile: subgroup reliability
 
 **Question:** How does performance differ across actual and predicted cost tiers?
 
@@ -1428,7 +1499,7 @@ is separate from the test-set percentile groups shown in the figure.
 **Sources:** [README: final subgroup audit](../../README.md#final-model-subgroup-reliability--fairness);
 [modeling notebook: test subgroup analysis](../../notebooks/2_modeling.py).
 
-### A20 — XGBoost quantile: subgroup fairness
+### A21 — XGBoost quantile: subgroup fairness
 
 **Question:** Which fairness subgroups showed typical-range undercoverage?
 
@@ -1471,7 +1542,7 @@ or education input. The note uses neutral wording without naming the group.
 **Sources:** [README: final subgroup audit](../../README.md#final-model-subgroup-reliability--fairness);
 [modeling notebook: test subgroup analysis](../../notebooks/2_modeling.py).
 
-### A21 — SHAP explains how answers shape predictions
+### A22 — SHAP explains how answers shape predictions
 
 **Question:** How can the app explain contributions from the person’s answers?
 
@@ -1548,7 +1619,7 @@ both sets of contributions could be overwhelming.
 [SHAP explanation module](../../src/explainability.py);
 [SHAP metadata](../../app/data/shap_metadata.json).
 
-### A22 — SHAP benchmarking: fastest configuration passing quality checks
+### A23 — SHAP benchmarking: fastest configuration passing quality checks
 
 **Question:** How was the SHAP configuration chosen?
 
@@ -1634,7 +1705,7 @@ output.
 [benchmark script](../../scripts/benchmark_shap.py);
 [Lloyd Shapley portrait reference (Princeton)](https://gradschool.princeton.edu/sites/g/files/toruqf8531/files/styles/3x4_750w_1000h/public/2026-01/2012-eco-shapley-official-portrait.jpg?itok=t9pDrUXv).
 
-### A23 — SHAP feature importance: overall importance
+### A24 — SHAP feature importance: overall importance
 
 **Question:** Which inputs contribute most to the model’s plan-around estimates?
 
@@ -1658,7 +1729,7 @@ around 93% of total importance.”
 [modeling notebook](../../notebooks/2_modeling.py);
 [overall SHAP importance plot](../../figures/evaluation/shap_feature_importance.png).
 
-### A24 — SHAP contribution distributions
+### A25 — SHAP contribution distributions
 
 **Question:** How do feature contributions vary in direction and size across people?
 
@@ -1680,7 +1751,7 @@ but the plot does not show which categories move estimates up or down.”
 **Sources:** [README: contribution distributions](../../README.md);
 [SHAP contribution distributions plot](../../figures/evaluation/shap_contribution_distributions.png).
 
-### A25 — SHAP contributions by category
+### A26 — SHAP contributions by category
 
 **Question:** Which categories tend to move plan-around estimates up or down?
 
@@ -1702,7 +1773,7 @@ to move estimates by much larger amounts than, for example, marital status.”
 **Sources:** [README: contributions by category](../../README.md#shap-contributions-by-category);
 [SHAP contributions by category plot](../../figures/evaluation/shap_categorical_contributions.png).
 
-### A26 — SHAP contributions across ordered values
+### A27 — SHAP contributions across ordered values
 
 **Question:** How do contributions change across numerical and ordinal features?
 
@@ -1723,7 +1794,7 @@ of one or two move estimates up, while three or more move them down.”
 **Sources:** [README: contributions across ordered values](../../README.md#shap-contributions-across-ordered-values);
 [SHAP contributions across ordered values plot](../../figures/evaluation/shap_ordered_feature_contributions.png).
 
-### A27 — XGBoost native feature importance
+### A28 — XGBoost native feature importance
 
 **Question:** Which features does XGBoost rely on most during training?
 
