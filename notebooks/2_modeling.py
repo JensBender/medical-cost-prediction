@@ -406,18 +406,18 @@ display(
 # <div style="background-color:#f7fff8; padding:15px; border:3px solid #e0f0e0; border-radius:6px; margin-bottom:16px;">
 #     💡 <strong>Insights:</strong>
 #     <ul style="margin-top:8px; margin-bottom:8px">
-#         <li><strong>The Log-Scale "North Star":</strong> While R² on the raw dollar scale is near zero (or negative), the <b>Log-Scale R² is ~0.30</b> across all top models. This confirms the features have strong predictive signal for healthcare costs and that the negative raw R² is simply a scaling artifact caused by rare high-cost "black swan" events.</li>
+#         <li><strong>Log-Scale R²:</strong> While R² on the raw dollar scale is near zero (or negative), the <b>Log-Scale R² is about 0.30</b> for Linear Regression, Random Forest, and XGBoost (0.09 for Elastic Net). The features carry moderate signal; raw-dollar R² stays near zero because rare high-cost cases dominate squared errors and the models target the median.</li>
 #         <li><strong>MdAE Priority:</strong> For our typical app user, <b>MdAE is the most meaningful success metric</b>. The data confirms that predicting the "typical experience" is statistically distinct from predicting the catastrophic extreme costs.</li>
 #         <li><strong>MdAE vs. R² Trade-off:</strong> Elastic Net has the <b>best MdAE (163)</b> but a weak Log R² (0.09), while XGBoost has the <b>best Log R² (0.30)</b> but a higher MdAE (281). Elastic Net's polynomial features concentrate predictions tightly around the median, excelling for the typical user but compressing the prediction range. XGBoost captures more of the full cost structure but hasn't been optimized for median accuracy yet, a gap that tuning can close.</li>
-#         <li><strong>Median Prediction Sanity Check:</strong> The naive "always predict the median" baseline achieves MdAE = 248. Notably, <b>XGBoost (281), Decision Tree (271), and SVM (291) perform worse than this naive baseline on MdAE</b> despite having strong log-scale signal. Their <code>absolute_error</code> objectives minimize mean errors, not median errors. Tuning should address this misalignment.</li>
+#         <li><strong>Median Prediction Sanity Check:</strong> The naive "always predict the median" baseline achieves MdAE = 248. Notably, <b>XGBoost (281), Decision Tree (271), and SVM (291) perform worse than this naive baseline on MdAE</b> despite higher log-scale R². Their training objectives on log costs don't directly optimize MdAE in dollars. Tuning should address this misalignment.</li>
 #         <li><strong>Overfitting Paradox:</strong> XGBoost and SVM show extreme overfitting (+98% to +191% MdAE gap). Their aggressive "memorization" of training data (Train MdAE < 142) fails to generalize, confirming they require heavy regularization to handle the noisy nature of healthcare costs.</li>
-#         <li><strong>Stability of Regularized Linear Models:</strong> Elastic Net's low overfitting (+6.6%) combined with its top-tier validation MdAE (163) suggests that L1/L2 regularization is highly effective at denoising medical feature sets, often outperforming complex non-linear models that haven't been properly constrained.</li>
+#         <li><strong>Stability of Regularized Linear Models:</strong> Elastic Net's low overfitting (+6.6%) combined with its top-tier validation MdAE (163) shows that, on this data, regularization kept overfitting low while achieving the best baseline MdAE.</li>
 #     </ul>
 #     <hr style="height: 1px; border: none; background-color: #e0f0e0; margin: 12px 0;">
 #     🎯 <strong>Selected Models for Hyperparameter Tuning:</strong>
 #     <ol style="margin-top:8px; margin-bottom:0px">
 #         <li><strong>Elastic Net:</strong> Current MdAE champion (163). Its polynomial features and L1/L2 regularization handle correlated medical inputs well. Tuning goal: Improve tail accuracy (R²) without sacrificing MdAE leadership and maintain low overfitting (+6.6% delta).</li>
-#         <li><strong>XGBoost:</strong> Strong predictive signal (Log R² = 0.30, best Log MAE = 1.89). Its gradient boosting captures non-linear health interactions that simpler models miss. Tuning goal: Close the massive +98% overfitting gap through aggressive regularization to translate its high Log R² into robust raw-dollar predictions.</li>
+#         <li><strong>XGBoost:</strong> Moderate predictive signal (Log R² = 0.30, best Log MAE = 1.89). Its gradient boosting captures non-linear health interactions that simpler models miss. Tuning goal: Close the massive +98% overfitting gap through aggressive regularization to translate its high Log R² into better raw-dollar predictions.</li>
 #         <li><strong>Random Forest:</strong> Best raw MAE (958) and tied-best Log R² (0.30). A stable ensemble learner that provides an essential diversity check against XGBoost's boosting bias. Tuning goal: Push MdAE below 200 via leaf/split constraints; serves as the primary non-linear benchmark if XGBoost remains volatile.</li>
 #     </ol>
 #     <br>
@@ -490,9 +490,9 @@ display(
 #     💡 <b>Insights:</b> 
 #     <ul style="margin-top:8px; margin-bottom:0px">
 #         <li><strong>Specialized Model Advantage:</strong> The best specialized model (Elastic Net, MdAE=\$163) outperforms the LLM (Gemini, MdAE=\$518) by a factor of 3.2. For the typical user, the domain-specific model is far more accurate.</li>
-#         <li><strong>Naive Benchmark:</strong> Gemini also performs worse than always predicting the population median (MdAE \$518 vs. \$248). This indicates the LLM lacks a grounded statistical understanding of typical US healthcare costs, potentially overestimating based on "catastrophic" outliers.</li>
+#         <li><strong>Naive Benchmark:</strong> Gemini also performs worse than always predicting the population median (MdAE \$518 vs. \$248).</li>
 #         <li><strong>R² Trade-off:</strong> Gemini has the best raw-dollar R² among the baseline comparisons, but the value is still modest at 0.04. Its wider predictions capture some high-cost variation while producing much larger errors for typical people.</li>
-#         <li><strong>Conclusion:</strong> The benchmark supports using a specialized intelligence model trained on MEPS data rather than a general-purpose LLM for medical cost planning.</li>
+#         <li><strong>Conclusion:</strong> The benchmark supports using a specialized model trained on MEPS data rather than a general-purpose LLM for medical cost planning.</li>
 #     </ul>
 # </div>
 # %% [markdown]
@@ -987,7 +987,7 @@ plot_residuals_vs_predicted(
 #         <li><strong>Elastic Net can't separate low vs. high costs:</strong> With a max prediction of only \$217, Elastic Net never even reaches the median cost of U.S. adults (\$251, see <a href="1_eda_and_preprocessing.ipynb">EDA notebook</a>). It compresses nearly everyone into a narrow "low-cost" band. Its median residual climbs steeply, meaning the higher it tries to predict, the more it underestimates. It effectively treats the entire population as low-risk.</li>
 #         <li><strong>XGBoost differentiates best:</strong> XGBoost predictions span up to \$2,114, roughly 10× the range of Elastic Net and 1.7× Random Forest. A wider prediction range means the model better separates low-cost from high-cost individuals.</li>
 #         <li><strong>Tree models are less biased:</strong> Both RF and XGBoost keep their median residual near zero across most of their prediction range, indicating less systematic bias. Elastic Net's median drifts sharply upward, confirming it systematically underpredicts.</li>
-#         <li><strong>Mid-range uncertainty peak ("inverted-U"):</strong> RF and XGBoost share a distinctive pattern: the IQR band widens through mid-range predictions, then narrows again at the highest predictions. This suggests that when tree models confidently predict high costs, those predictions are relatively well-calibrated.</li>
+#         <li><strong>Mid-range uncertainty peak ("inverted-U"):</strong> RF and XGBoost share a distinctive pattern: the IQR band widens through mid-range predictions, then narrows again at the highest predictions.</li>
 #     </ul>
 #     <hr style="border: 0; border-top: 1px solid #e0f0e0; margin: 15px 0;">
 #     <strong>Decision: Select XGBoost for Production</strong> <br>
@@ -1008,7 +1008,7 @@ plot_residuals_vs_predicted(
 # <div style="background-color:#e8f4fd; padding:15px; border:3px solid #d0e7fa; border-radius:6px;">
 #     ℹ️ Compare model performance across different population segments or groups. 
 #     <br><br>
-#     <strong>Column selection</strong>: To ensure a robust yet focused stratified analysis, features are selected based on four core criteria:
+#     <strong>Column selection</strong>: For a focused stratified analysis, features are selected based on four core criteria:
 #     <ul style="margin-top:8px">
 #         <li><strong>Statistical Stability:</strong> Groups should have sufficient sample size (target n ≥ 30) to ensure MdAE metrics are stable and not driven by outliers.</li>
 #         <li><strong>Feature Importance:</strong> Top-performing features that the model logic relies on must be audited for functional consistency (Model Reliability).</li>
@@ -1340,10 +1340,10 @@ plot_subgroup_performance(
 #     <div style="margin-top:10px;"><strong>Model Reliability</strong></div>
 #     <ul>
 #         <li><strong>Actual cost range:</strong> MdAE rises exponentially with higher actual costs. Models converge at the Top 5% (~\$9.5k error), highlighting the noise limit of healthcare data (e.g., random catastrophic events that cannot be predicted from survey demographics). Elastic Net struggles with Zero Costs (\$90 vs. \$29–\$31 for tree models) due to its linear assumptions.</li>
-#         <li><strong>Predicted cost range:</strong> MdAE rises with predicted costs. Random Forest is the most reliable for "Very High Spend" predictions (\$751 MdAE) vs. Elastic Net (\$1,095), indicating tree-based models are better calibrated for identifying high-risk individuals.</li>
+#         <li><strong>Predicted cost range:</strong> MdAE rises with predicted costs. Random Forest is the most reliable for "Very High Spend" predictions (\$751 MdAE) vs. Elastic Net (\$1,095), indicating smaller typical errors for tree-based models among people predicted to have high costs.</li>
 #         <li><strong>Health:</strong> Errors rise as physical health declines. At the "Poor" stratum, Elastic Net (\$799) produces nearly 2× the error of tree models (~\$420), which better capture the non-linear relationship for high-complexity patients.</li>
 #         <li><strong>Insurance:</strong> Largest error for Private, followed by Public Insurance. Least error for Uninsured. Notably, Elastic Net (\$95) shows 3–4× the error of tree models (~\$30) for the Uninsured, failing to capture the sharp spending constraints of this near-zero cluster.</li>
-#         <li><strong>Chronic conditions:</strong> Error rises with the number of conditions. At 4+ conditions, tree models plateau (~\$500), while Elastic Net jumps to \$799 (a 1.6× gap). This confirms tree models better capture the "cost saturation effect" of extreme medical complexity (e.g., due to combined doctor visits/medication or out-of-pocket maximums in insurance plan).</li>
+#         <li><strong>Chronic conditions:</strong> Error rises with the number of conditions. At 4+ conditions, tree models plateau (~\$500), while Elastic Net jumps to \$799 (a 1.6× gap). This may reflect that tree models better capture the "cost saturation effect" of extreme medical complexity (e.g., due to combined doctor visits/medication or out-of-pocket maximums in insurance plan).</li>
 #     </ul>
 #     <div style="margin-top:10px;"><strong>Fairness Audit</strong></div>
 #     <ul>
@@ -1375,13 +1375,13 @@ plot_subgroup_performance(
 #
 # <div style="background-color:#e8f4fd; padding:15px; border:3px solid #d0e7fa; border-radius:6px;">
 #     ℹ️ <strong>"Plan Around + Safety Cushion" Approach</strong> <br> 
-#     For the medical cost planner, adopt a "Plan Around + Safety Cushion" approach to give app users a helpful, accurate, and actionable prediction of yearly out-of-pocket costs.
+#     For the medical cost planner, adopt a "Plan Around + Safety Cushion" approach to give app users a useful estimate of yearly out-of-pocket costs.
 # <br><br>
 # <strong>Rationale: Why Prediction Ranges Matter</strong> <br>
 # Standard models provide a point estimate (a single mean or median) that implies false precision. A better approach is to show a plan-around estimate, a typical range, and a safety cushion so users can act on the result without needing deep technical knowledge.
 #
-# *   <b>Heteroscedasticity:</b> Residual plots confirm a "fan shape" where error variance is not constant. As medical complexity increases, the spread of possible outcomes expands exponentially. A single number cannot capture this shifting uncertainty.
-# *   <b>Stratified Error:</b> Prediction error varies across user segments, confirming that "average error" is misleading. Healthy users have very predictable costs (narrow range), while high-risk users face extreme uncertainty (wide range). A single number would over-prepare the healthy and under-prepare the sick. 
+# *   <b>Heteroscedasticity:</b> Residual plots confirm a "fan shape" where error variance is not constant. As medical complexity increases, the spread of possible outcomes grows. A single number cannot capture this shifting uncertainty.
+# *   <b>Stratified Error:</b> Prediction error varies across user segments, confirming that "average error" is misleading. Lower-risk users have more predictable costs (narrower range), while higher-risk users face more uncertainty (wider range). A single number would over-prepare the healthy and under-prepare the sick. 
 #
 # <strong>The Solution: Quantile Regression</strong> <br>
 # Instead of one "best guess", train models to predict specific percentiles of the cost distribution. This allows the medical cost planner to communicate uncertainty directly to the user without needing deep understanding of statistics:
@@ -1392,7 +1392,7 @@ plot_subgroup_performance(
 #             <th style="padding: 8px; width: 18%;">Scenario</th>
 #             <th style="padding: 8px; width: 18%;">Quantile</th>
 #             <th style="padding: 8px; width: 28%;">Purpose</th>
-#             <th style="padding: 8px; width: 36%;">Actionable Insight</th>
+#             <th style="padding: 8px; width: 36%;">Budgeting Use</th>
 #         </tr>
 #     </thead>
 #     <tbody>
@@ -1419,7 +1419,7 @@ plot_subgroup_performance(
 # Recommendation: Display q50 as "Plan around", q25-q75 as the "Typical range", and q90 as the "Safety cushion". Show the shared planning note when predicted q90 meets or exceeds the fixed validation-derived high-cost cutoff, or supplied answers indicate poor mental health, low income, or a doctorate degree. Missing optional inputs or public-only insurance can trigger other planning notes even when predicted costs are lower.
 # <br><br>
 #     <strong>Illustrative Prediction Outputs</strong><br>
-#     These hypothetical profiles illustrate how the estimates could be presented to users. The dollar amounts are illustrative.
+#     These profiles illustrate how the estimates could be presented to users. The lower-cost amounts are illustrative; the higher-cost amounts match the README example prediction.
 # <table style="width:100%; border-spacing: 10px 0px; border-collapse: separate; margin-top: 10px;">
 #     <tr>
 #         <td style="width: 50%; padding: 0 10px; vertical-align: bottom;">
@@ -1428,7 +1428,7 @@ plot_subgroup_performance(
 #         </td>
 #         <td style="width: 50%; padding: 0 10px; vertical-align: bottom;">
 #             <strong>Higher-Cost Profile</strong><br>
-#             <i>68-year-old with multiple chronic conditions</i>
+#             <i>69-year-old with arthritis</i>
 #         </td>
 #     </tr>
 #     <tr>
@@ -1441,9 +1441,9 @@ plot_subgroup_performance(
 #         </td>
 #         <td style="background-color: #fcfcfc; border: 1px solid #ddd; padding: 15px; vertical-align: top; border-radius: 4px;">
 #             <b>Your Estimated Yearly Out-of-Pocket Costs</b><br><br>
-#             💰 <b>Plan around:</b> \$2,850<br>
-#             📊 <b>Typical range:</b> \$1,100 – \$7,200<br>
-#             🛡️ <b>Safety cushion:</b> \$9,500<br><br>
+#             💰 <b>Plan around:</b> \$895<br>
+#             📊 <b>Typical range:</b> \$400 – \$2,025<br>
+#             🛡️ <b>Safety cushion:</b> \$3,852<br><br>
 #             <span style="font-size: 0.85em; color: #555;">
 #                 Plan around gives you an estimate of your typical costs. The typical range shows how much those costs usually vary. The safety cushion helps you budget for a higher-cost year. Costs can still be higher.
 #             </span>
@@ -1509,16 +1509,16 @@ plot_subgroup_performance(
 # <div style="background-color:#e8f4fd; padding:15px; border:3px solid #d0e7fa; border-radius:6px;">
 #     💡 <b>What is a Quantile Skill Score (QSS)?</b>
 #     <br>
-#     The QSS measures the improvement of our model compared to a naive baseline (always predicting the same population-level quantile). E.g., a score of 11% for the q90 safety cushion means the model's intelligence (using health features) reduced the error penalty by 11% compared to always predicting the 90th percentile.
+#     The QSS measures the improvement of our model compared to a naive baseline (always predicting the same population-level quantile). E.g., a score of 11% for the q90 safety cushion means the model (using the input features) reduced the error penalty by 11% compared to always predicting the 90th percentile.
 #     <br><br>
-#     <b>Interpretation:</b> Across most forecasting domains (finance, weather, supply chain), QSS is often interpreted as follows.
+#     <b>Interpretation:</b> There are no generally agreed-upon cutoff values. As a rough guide for this project only:
 #     <ul style="margin-top:10px">
-#         <li><b>0% (Zero Skill):</b> The model is no better than a simple "guess" of the population average or quantile.</li>
-#         <li><b>< 5% (Low Skill):</b> The model is barely better than a guess. This usually means the features you are using don't have a strong relationship with the outcome, or the data is extremely noisy.</li>
-#         <li><b>5% – 15% (Moderate Skill):</b> This is the "sweet spot" for many complex real-world problems. It indicates the model has captured meaningful patterns and provides real value over a simple average.</li>
-#         <li><b>> 15% (High Skill):</b> The model is very strong. This is typical for problems with clear physical or logical rules (like electricity demand based on temperature).</li>
-#         <li><b>> 30% (Exceptional):</b> Rare in human-behavior data. If you see this in medical costs, you should double-check for "data leakage".</li>
-#         <li><b>100%:</b> The model is a "Perfect Oracle" with zero prediction error.</li>
+#         <li><b>Around 0%:</b> Little or no improvement over the population quantile. Negative values mean worse than the baseline.</li>
+#         <li><b>Below about 5%:</b> Small improvement.</li>
+#         <li><b>About 5%–15%:</b> Moderate improvement.</li>
+#         <li><b>Above about 15%:</b> Large improvement.</li>
+#         <li><b>Very high values:</b> May be worth checking for data leakage.</li>
+#         <li><b>100%:</b> Perfect predictions.</li>
 #     </ul>
 # </div>
 #
@@ -2244,10 +2244,10 @@ display(
 #     💡 <b>Insights:</b> 
 #     <ul>
 #         <li><strong>Good Interval Calibration:</strong> The model achieves 48.6% coverage for the typical range (Target: 50%) and 88.7% for the safety cushion (Target: 90%). Their approximate 95% bootstrap CIs ([45.2%, 51.6%] and [86.7%, 90.6%]) fall within the product release tolerances (45%–55% and 85%–95%), supporting release readiness pending final holdout test confirmation.</li>
-#         <li><strong>Excellent Generalization:</strong> The training values for MdAE (\$229.14), MAE (\$957.21), typical range mean width (\$917), and safety cushion mean width (\$2,019) all fall within the validation 95% bootstrap confidence intervals. This shows that the model generalizes exceptionally well and shows no significant overfitting.</li>
-#         <li><strong>Manageable Typical Range Mean Width for Budgeting:</strong> A typical range mean width of \$891 (95% CI: [\$851, \$929]) provides users with a narrow, manageable window for standard HSA/FSA planning, while the \$1,980 safety cushion mean width (95% CI: [\$1,904, \$2,057]) offers a stable, realistic buffer for emergency fund planning.</li>
-#         <li><strong>Typical Range Adds Value:</strong> The Winkler interval score for the q25–q75 typical range improves from \$3,707 for the naive population interval to \$3,376 for XGBoost. This corresponds to an 8.9% interval skill score. This confirms the typical range is not just well calibrated, it is more useful than showing every user the same generic range.</li>
-#         <li><strong>MdAE vs. MAE:</strong> The large gap between MdAE (\$244.54) and MAE (\$954.70) reinforces that while the model is very precise for the "typical" user, rare high-cost outliers continue to drive the mean error, further justifying a "plan around + safety cushion" approach over simple point estimates.</li>
+#         <li><strong>Good Generalization:</strong> The training values for MdAE (\$229.14), MAE (\$957.21), typical range mean width (\$917), and safety cushion mean width (\$2,019) all fall within the validation 95% bootstrap confidence intervals. This shows no sign of overfitting.</li>
+#         <li><strong>Manageable Typical Range Mean Width for Budgeting:</strong> A typical range mean width of \$891 (95% CI: [\$851, \$929]) stays below the \$1,500 release gate, and the \$1,980 safety cushion mean width (95% CI: [\$1,904, \$2,057]) stays below the \$3,500 release gate.</li>
+#         <li><strong>Typical Range Adds Value:</strong> The Winkler interval score for the q25–q75 typical range improves from \$3,707 for the naive population interval to \$3,376 for XGBoost. This corresponds to an 8.9% interval skill score. This shows the typical range improves on giving every user the same population range.</li>
+#         <li><strong>MdAE vs. MAE:</strong> The large gap between MdAE (\$244.54) and MAE (\$954.70) reinforces that while typical errors are moderate, rare high-cost outliers continue to drive the mean error, further justifying a "plan around + safety cushion" approach over simple point estimates.</li>
 #         <li><strong>CQR Not Needed at Validation Stage:</strong> Conformalized quantile regression is not triggered because validation coverage falls within product tolerances. Revisit CQR if holdout test coverage falls outside release targets or if the q25 conservative bias worsens.</li>
 #     </ul>
 # </div>
@@ -2291,7 +2291,7 @@ plot_residuals_vs_predicted(
 #
 # <div style="background-color:#e8f4fd; padding:15px; border:3px solid #d0e7fa; border-radius:6px; margin-bottom:12px;">
 #     ℹ️ <b>Subgroup Performance: Typical Range and Safety Cushion</b> <br>
-#     Stratified error analysis for quantile regression extends the point-estimate stratified analysis from a single error metric to a comprehensive audit of central accuracy, interval calibration, and prediction uncertainty. The goal is to confirm that the model's plan-around estimate (q50), typical range (q25-q75), and safety cushion (q90) remain reliable and actionable across important user segments.
+#     Stratified error analysis for quantile regression extends the point-estimate stratified analysis from a single error metric to a comprehensive audit of central accuracy, interval calibration, and prediction uncertainty. The goal is to confirm that the model's plan-around estimate (q50), typical range (q25-q75), and safety cushion (q90) remain reliable and useful across important user segments.
 #     <ul style="margin-top:8px">
 #         <li><b>Reuse stratification:</b> Keep the same reliability and fairness audit groups used for point-estimate models.</li>
 #         <li><b>Quantile-specific predicted cost groups:</b> Replace the point-estimate <code>Predicted Costs</code> grouping with <code>Predicted Plan Around Costs</code> based on q50, and add <code>Predicted Safety Cushion Costs</code> based on q90 to audit the safety-cushion estimate directly.</li>
@@ -2341,7 +2341,7 @@ plot_residuals_vs_predicted(
 #             <tr>
 #                 <td style="padding:8px; border:1px solid #d0e7fa;"><code>Wide Low-Cost Typical Range</code></td>
 #                 <td style="padding:8px; border:1px solid #d0e7fa;">Low median actual cost and q25–q75 mean width &gt; overall mean</td>
-#                 <td style="padding:8px; border:1px solid #d0e7fa;">Low-cost users may receive a typical range that is too broad to be actionable.</td>
+#                 <td style="padding:8px; border:1px solid #d0e7fa;">Low-cost users may receive a typical range that is too broad to be useful for budgeting.</td>
 #             </tr>
 #             <tr>
 #                 <td style="padding:8px; border:1px solid #d0e7fa;"><code>Wide Low-Cost Cushion</code></td>
@@ -2799,7 +2799,7 @@ plot_quantile_subgroup_performance(
 #         <li><strong>Predicted Cost Tiers:</strong> When stratified by predicted plan-around (q50) or predicted cushion (q90), all groups are well-calibrated, remaining within subgroup review bands (typical range: 41.4%–58.2%; safety cushion: 86.5%–91.4%). This confirms that the model's own confidence segmentation is well-calibrated regardless of predicted spend level.</li>
 #         <li><strong>Insurance:</strong> Private (49.0% / 90.8%) and public (51.2% / 89.2%) insurance groups are well-calibrated. However, the uninsured group has a typical range coverage of only 34.9% (below the lower 40% review-band boundary), indicating that predicted ranges are too narrow for the uninsured. This is likely because uninsured costs are more volatile and harder to predict from available features.</li>
 #         <li><strong>Sex, Age, Race:</strong> Coverages are well within subgroup review bands (Typical: 44.7%–56.9%; Safety Cushion: 85.0%–95.2%). No demographic group is flagged for systematic calibration bias against protected subgroups.</li>
-#         <li><strong>Mean Width:</strong> Mean prediction interval widths scale proportionally with group risk: older cohorts (65+: \$1,408 typical range mean width), individuals with walking limitations (\$1,614), and groups with poorer health status receive wider intervals, aligning with their higher median costs and cost variance.</li>
+#         <li><strong>Mean Width:</strong> Mean prediction interval widths increase with group risk: older cohorts (65+: \$1,408 typical range mean width), individuals with walking limitations (\$1,614), and groups with poorer health status receive wider intervals, aligning with their higher median costs and cost variance.</li>
 #         <li><strong>Education:</strong> Doctorate degree holders fall below the lower 80% safety-cushion review-band boundary (78.1%, n=53). This group may contain higher cost variance not fully captured by available features.</li>
 #         <li><strong>Mental Health:</strong> Individuals with 'Poor' perceived mental health (n=29) show typical range undercoverage (37.8%) and cushion undercoverage (71.7%). However, with n < 30, this group triggers the Small Sample flag and its metrics should be treated as review-only subgroup metrics rather than definitive evidence of miscalibration.</li>
 #     </ul>
@@ -3109,9 +3109,9 @@ plot_quantile_subgroup_predictions(
 # <div style="background-color:#f7fff8; padding:15px; border:3px solid #e0f0e0; border-radius:6px;">
 #     💡 <b>Insights:</b> 
 #     <ul>
-#         <li><strong>Plan-Around Estimate:</strong> The model successfully separates risk across all subgroups. Plan-around estimates (q50) increase for higher-risk groups: age 18-34 (\$131 q50) → 65+ (\$560), 0 chronic conditions (\$128) → 4+ (\$724), Excellent physical health (\$253) → Poor (\$587). This confirms that the quantile model learns meaningful risk patterns.</li>
+#         <li><strong>Plan-Around Estimate:</strong> Plan-around estimates (q50) increase for higher-risk groups: age 18-34 (\$131 q50) → 65+ (\$560), 0 chronic conditions (\$128) → 4+ (\$724), Excellent physical health (\$253) → Poor (\$587). This shows that the model separates these risk levels.</li>
 #         <li><strong>Typical Range:</strong> Mean typical prediction range widths increase substantially for high-risk vs. low-risk groups. Walking limitation: No (mean width \$802) vs. Yes (\$1,608). Physical health: Excellent (\$676) vs. Poor (\$1,357). This shows the model widens its prediction intervals for groups with high cost variance.</li>
-#         <li><strong>Safety Cushion:</strong> For most demographic groups (sex, age, race), the safety cushion (q90) provides a buffer of roughly \$1,400–\$3,000 above the plan-around estimate. This represents a meaningful safety boundary for budgeting without encouraging excessive over-allocation.</li>
+#         <li><strong>Safety Cushion:</strong> For most demographic groups (sex, age, race), the safety cushion (q90) provides a buffer of roughly \$1,400–\$3,000 above the plan-around estimate.</li>
 #         <li><strong>Chronic Conditions:</strong> Each additional condition raises both the plan-around and the safety cushion. From 0 conditions (q50=\$128, q90=\$1,530) through 4+ conditions (q50=\$724, q90=\$4,090), the plan-around scales ~5.7× while the safety cushion scales ~2.7×, reflecting higher expected costs and greater cost uncertainty.</li>
 #         <li><strong>Underestimating High Costs:</strong> Even for the highest predicted cost tier, the safety cushion tops out around \$6,250, whereas the actual Very High Spend group has a median of \$10,086. The model's predicted range compresses for extreme actual spenders: high-spend and very-high-spend actual cost groups receive near-identical predictions (q50 \$570 vs. \$674), confirming that the model cannot distinguish high from extreme costs.</li>
 #     </ul>
@@ -3438,7 +3438,7 @@ display(
 #     <ul>
 #         <li><strong>Calibration Passed:</strong> All four predicted quantiles pass the final test calibration tolerance. q50, q75, and q90 are close to their nominal levels, confirming that the plan-around estimate, upper typical-range bound, and safety cushion remain well calibrated on unseen data.</li>
 #         <li><strong>q25 Remains Slightly Conservative:</strong> q25 covers 29.9% of test outcomes instead of the nominal 25.0%, matching the validation pattern. This means the lower endpoint of the typical range is still somewhat high, but the +4.9% calibration error stays within the ±5% calibration tolerance.</li>
-#         <li><strong>Strong Safety Cushion:</strong> q90 coverage is 91.0% with a 95% CI of [89.2%, 92.6%], comfortably within the 85%–95% product tolerance. This supports using q90 as the budget-safe estimate.</li>
+#         <li><strong>Strong Safety Cushion:</strong> q90 coverage is 91.0% with a 95% CI of [89.2%, 92.6%], comfortably within the 85%–95% product tolerance. This supports using q90 as the safety cushion.</li>
 #         <li><strong>No Test-Set Surprise:</strong> Test calibration is consistent with validation. With 1,477 rows in both data sets, a <3% difference in coverage between validation and test is normal. We are estimating population-level coverage from two finite samples, and healthcare cost outcomes are noisy, weighted, zero-inflated, and heavy-tailed. It would actually be suspicious if every quantile matched almost exactly.</li>
 #     </ul>
 # </div>
