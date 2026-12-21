@@ -42,7 +42,7 @@ import numpy as np
 import mlflow
 from xgboost import XGBRegressor
 from sklearn.compose import TransformedTargetRegressor
-from sklearn.metrics import mean_absolute_error, r2_score
+from sklearn.metrics import mean_absolute_error, median_absolute_error, r2_score
 
 # Local imports
 from src.constants import TARGET_COLUMN, WEIGHT_COLUMN
@@ -50,7 +50,6 @@ from src.prediction import postprocess_quantile_predictions
 from src.modeling import (
     TRAIN_MODEL_READY_DATA_PATH,
     VAL_MODEL_READY_DATA_PATH,
-    weighted_median_absolute_error,
     save_model,
     save_metrics,
     load_metrics,
@@ -170,11 +169,11 @@ def main():
         y_val_pred_q25, y_val_pred_q50, y_val_pred_q75, y_val_pred_q90 = y_val_pred.T
 
         # Evaluate median prediction
-        train_q50_mdae = weighted_median_absolute_error(y_train, y_train_pred_q50, sample_weight=w_train)
+        train_q50_mdae = median_absolute_error(y_train, y_train_pred_q50, sample_weight=w_train)
         train_q50_mae = mean_absolute_error(y_train, y_train_pred_q50, sample_weight=w_train)
         train_q50_r2 = r2_score(y_train, y_train_pred_q50, sample_weight=w_train)
 
-        val_q50_mdae = weighted_median_absolute_error(y_val, y_val_pred_q50, sample_weight=w_val)
+        val_q50_mdae = median_absolute_error(y_val, y_val_pred_q50, sample_weight=w_val)
         val_q50_mae = mean_absolute_error(y_val, y_val_pred_q50, sample_weight=w_val)
         val_q50_r2 = r2_score(y_val, y_val_pred_q50, sample_weight=w_val)
 

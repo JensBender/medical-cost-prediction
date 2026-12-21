@@ -49,11 +49,11 @@ from sklearn.preprocessing import PolynomialFeatures
 from sklearn.pipeline import Pipeline
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.model_selection import ParameterSampler
-from sklearn.metrics import mean_absolute_error, r2_score
+from sklearn.metrics import mean_absolute_error, median_absolute_error, r2_score
 
 # Local imports
 from src.constants import TARGET_COLUMN, WEIGHT_COLUMN, RANDOM_STATE
-from src.modeling import train_and_evaluate, TRAIN_MODEL_READY_DATA_PATH, VAL_MODEL_READY_DATA_PATH, weighted_median_absolute_error, save_model, save_metrics, get_core_model_params
+from src.modeling import train_and_evaluate, TRAIN_MODEL_READY_DATA_PATH, VAL_MODEL_READY_DATA_PATH, save_model, save_metrics, get_core_model_params
 from src.params import EN_PARAM_DISTRIBUTIONS, EN_N_ITER
 
 # Suppress benign MLflow warnings
@@ -125,11 +125,11 @@ def main():
             y_val_pred = model.predict(X_val)
 
             # Evaluate with raw survey weights
-            train_mdae = weighted_median_absolute_error(y_train, y_train_pred, sample_weight=w_train)
+            train_mdae = median_absolute_error(y_train, y_train_pred, sample_weight=w_train)
             train_mae = mean_absolute_error(y_train, y_train_pred, sample_weight=w_train)
             train_r2 = r2_score(y_train, y_train_pred, sample_weight=w_train)
 
-            val_mdae = weighted_median_absolute_error(y_val, y_val_pred, sample_weight=w_val)
+            val_mdae = median_absolute_error(y_val, y_val_pred, sample_weight=w_val)
             val_mae = mean_absolute_error(y_val, y_val_pred, sample_weight=w_val)
             val_r2 = r2_score(y_val, y_val_pred, sample_weight=w_val)
 

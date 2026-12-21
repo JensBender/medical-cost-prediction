@@ -17,7 +17,7 @@ from sklearn.svm import SVR
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor
 from xgboost import XGBRegressor
-from sklearn.metrics import mean_absolute_error, r2_score
+from sklearn.metrics import mean_absolute_error, median_absolute_error, r2_score
 
 # Local imports
 from src.constants import TARGET_COLUMN, RANDOM_STATE
@@ -115,38 +115,6 @@ def get_baseline_models():
     return baseline_models
 
 
-# =========================
-# Metrics
-# =========================
-
-def weighted_median_absolute_error(y_true, y_pred, sample_weight):
-    """
-    Computes the population-representative Median Absolute Error.
-    
-    Args:
-        y_true (array-like): True target variable values.
-        y_pred (array-like): Predicted target variable values.
-        sample_weight (array-like): Weights for population-level estimates.
-
-    Returns:
-        float: The weighted median absolute error.
-    """
-    # Calculate absolute errors and ensure inputs are numpy arrays
-    abs_errors = np.abs(np.array(y_true) - np.array(y_pred))
-    weights = np.array(sample_weight)
-    
-    # Sort errors and weights by error magnitude
-    sorted_idx = np.argsort(abs_errors)
-    errors_sorted = abs_errors[sorted_idx]
-    weights_sorted = weights[sorted_idx]
-    
-    # Find the value where cumulative weight reaches 50%
-    cumulative_weight = np.cumsum(weights_sorted)
-    cutoff = 0.5 * np.sum(weights_sorted)
-    
-    return errors_sorted[np.searchsorted(cumulative_weight, cutoff)]
-
-
 # =============================
 # Model Training & Evaluation
 # =============================
@@ -239,7 +207,7 @@ def train_and_evaluate(
         y_val_pred = model.predict(X_val)
 
         # Calculate evaluation metrics on validation data 
-        val_mdae = weighted_median_absolute_error(y_val, y_val_pred, sample_weight=w_val)  
+        val_mdae = median_absolute_error(y_val, y_val_pred, sample_weight=w_val)  
         val_mae = mean_absolute_error(y_val, y_val_pred, sample_weight=w_val)
         val_r2 = r2_score(y_val, y_val_pred, sample_weight=w_val)
 
@@ -255,7 +223,7 @@ def train_and_evaluate(
         # Calculate evaluation metrics on training data for overfitting analysis
         if calculate_train_metrics:
             y_train_pred = model.predict(X_train)
-            train_mdae = weighted_median_absolute_error(y_train, y_train_pred, sample_weight=w_train)
+            train_mdae = median_absolute_error(y_train, y_train_pred, sample_weight=w_train)
             train_mae = mean_absolute_error(y_train, y_train_pred, sample_weight=w_train)
             train_r2 = r2_score(y_train, y_train_pred, sample_weight=w_train)
             

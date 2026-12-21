@@ -45,12 +45,12 @@ from pydantic import BaseModel, Field
 import mlflow
 import numpy as np
 import pandas as pd
-from sklearn.metrics import mean_absolute_error, r2_score
+from sklearn.metrics import mean_absolute_error, median_absolute_error, r2_score
 from dotenv import load_dotenv
 
 # Local imports
 from src.data import load_preprocessor_input_split
-from src.modeling import VAL_PREPROCESSOR_INPUT_DATA_PATH, weighted_median_absolute_error, save_metrics, save_model, load_model
+from src.modeling import VAL_PREPROCESSOR_INPUT_DATA_PATH, save_metrics, save_model, load_model
 
 # Suppress benign MLflow warnings
 warnings.filterwarnings("ignore", category=UserWarning, module="mlflow")
@@ -445,7 +445,7 @@ def main():
             print("  ❌ No valid predictions. Cannot compute metrics.")
             sys.exit(1)
 
-        llm_mdae = weighted_median_absolute_error(y_true, y_pred, sample_weight=weights)
+        llm_mdae = median_absolute_error(y_true, y_pred, sample_weight=weights)
         llm_mae = mean_absolute_error(y_true, y_pred, sample_weight=weights)
         llm_r2 = r2_score(y_true, y_pred, sample_weight=weights)
 

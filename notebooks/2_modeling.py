@@ -70,6 +70,7 @@ from src.transformers import MedicalFeatureDeriver
 # Model evaluation
 from sklearn.metrics import (
     mean_absolute_error, 
+    median_absolute_error,
     mean_pinball_loss,
     r2_score
 )
@@ -79,7 +80,6 @@ import shap
 
 # Local imports
 from src.modeling import (
-    weighted_median_absolute_error,
     load_model,
     load_metrics,
 )
@@ -388,7 +388,7 @@ for model in baseline_models_to_evaluate:
 
     # Calculate weighted metrics in log-space
     log_metrics[model] = {
-        "MdAE (Log)": weighted_median_absolute_error(y_val_log, y_val_pred_log, sample_weight=w_val),
+        "MdAE (Log)": median_absolute_error(y_val_log, y_val_pred_log, sample_weight=w_val),
         "MAE (Log)": mean_absolute_error(y_val_log, y_val_pred_log, sample_weight=w_val),
         "R² (Log)": r2_score(y_val_log, y_val_pred_log, sample_weight=w_val)
     }
@@ -1126,7 +1126,7 @@ for model_key, y_val_pred in tuned_model_predictions.items():
             mask = (col_bins == group)
             
             # Calculate weighted MdAE
-            group_mdae = weighted_median_absolute_error(
+            group_mdae = median_absolute_error(
                 y_val_true[mask],  # Aligns via Index
                 y_val_pred[mask],  # Aligns by position with the saved validation split
                 sample_weight=w_val_weights[mask]  # Aligns via Index
@@ -1703,7 +1703,7 @@ def generate_quantile_metric_bootstrap_samples(
                 weights=w_boot,
             )
 
-        bootstrap_samples["q50_mdae"][sample_idx] = weighted_median_absolute_error(
+        bootstrap_samples["q50_mdae"][sample_idx] = median_absolute_error(
             y_boot,
             q50_pred,
             sample_weight=w_boot,
@@ -2442,7 +2442,7 @@ def create_quantile_subgroup_df(analysis_df, y_true, weights, y_pred_quantiles, 
                 "Predicted Plan Around (q50)": np.average(q50_group, weights=w_group),
                 "Predicted Typical High (q75)": np.average(q75_group, weights=w_group),
                 "Predicted Safety Cushion (q90)": np.average(q90_group, weights=w_group),
-                "Plan Around MdAE (q50)": weighted_median_absolute_error(y_group, q50_group, sample_weight=w_group),
+                "Plan Around MdAE (q50)": median_absolute_error(y_group, q50_group, sample_weight=w_group),
                 "Typical Range Coverage (q25–q75)": np.average((y_group >= q25_group) & (y_group <= q75_group), weights=w_group),
                 "Typical Range Mean Width (q25–q75)": np.average(q75_group - q25_group, weights=w_group),
                 "Safety Cushion Coverage (q90)": np.average(y_group <= q90_group, weights=w_group),
@@ -2450,7 +2450,7 @@ def create_quantile_subgroup_df(analysis_df, y_true, weights, y_pred_quantiles, 
             })
 
     subgroup_df = pd.DataFrame(stratified_results)
-    overall_q50_mdae = weighted_median_absolute_error(y_true, y_pred_q50, sample_weight=weights)
+    overall_q50_mdae = median_absolute_error(y_true, y_pred_q50, sample_weight=weights)
     overall_median_actual_cost = weighted_quantile(y_true, weights, 0.5)
     overall_range_width = np.average(y_pred_q75 - y_pred_q25, weights=weights)
     overall_cushion_width = np.average(y_pred_q90 - y_pred_q50, weights=weights)
@@ -3472,7 +3472,7 @@ def get_test_metric_status(metric, value):
 test_product_metric_specs = [
     {
         "Metric": "Plan Around MdAE (q50)",
-        "Test": weighted_median_absolute_error(y_test, y_test_pred_q50, sample_weight=w_test),
+        "Test": median_absolute_error(y_test, y_test_pred_q50, sample_weight=w_test),
         "Samples": test_quantile_metric_bootstrap_samples["q50_mdae"],
         "Format": "currency_2",
     },
@@ -3689,7 +3689,7 @@ def summarize_baseline_comparison(y_true, predictions, weights):
     """Evaluate all three product outputs with the same survey-weighted metrics."""
     q25, q50, q75, q90 = predictions.T
     return {
-        "Plan around: median absolute error": weighted_median_absolute_error(
+        "Plan around: median absolute error": median_absolute_error(
             y_true, q50, sample_weight=weights,
         ),
         "Plan around: mean absolute error": mean_absolute_error(y_true, q50, sample_weight=weights),
