@@ -29,23 +29,27 @@ DVC runs them through `cmd.exe`. Do not change them.
 ## Pipeline and Artifacts
 
 - `dvc.yaml` defines three stages: preprocess, baseline, and quantile.
-  Changing any listed dependency, such as `src/constants.py`,
-  `src/transformers.py`, or a stage's script, invalidates that stage and
-  every later stage.
+  Baseline and quantile both build on preprocess but not on each other.
+  Changing `src/constants.py` invalidates all three stages. Check the `deps:`
+  lists for other files.
 - `src/display.py` is not a DVC dependency. Edit it for labels and wording
   without triggering reruns.
 - Ask before running the tuning scripts, `scripts/benchmark_llm.py` (paid
   API calls), or `scripts/benchmark_shap.py`. They are slow and overwrite
-  saved results in `models/` and `app/data/`. Never read `.env`.
+  saved results in `models/` and `app/data/`.
+- Never read `.env`.
 - DVC training expects MLflow to be running: `./run_mlflow_ui.sh`.
 
 ## Working Style
 
 - Keep changes focused on the requested outcome and preserve existing
   behavior outside its scope.
-- Implement and verify the requested change, but pause when a decision
-  needs my input, the scope would materially expand, or the next action is
-  destructive or irreversible.
+- Finish the requested change without stopping between steps. Settle minor
+  choices yourself and mention them in your summary.
+- Ask first when the work would grow well beyond the request, when a choice
+  the request leaves open would change model results or what app users see,
+  or before an action that cannot be undone, such as deleting untracked data
+  or models or discarding uncommitted changes.
 
 ## Architecture Rules
 
@@ -57,11 +61,12 @@ DVC runs them through `cmd.exe`. Do not change them.
 
 ## Reference Docs
 
-These files are long. Search for the relevant section rather than reading
-them whole:
+The specs are long. Search for the relevant section rather than reading them
+whole:
 - `docs/specs/product_requirements.md`: product goals and requirements
 - `docs/specs/technical_specifications.md`: technical design
-- `docs/git_conventions.md`: commit message rules
+- `docs/specs/prediction_inputs.md`: input meanings, allowed values, and
+  conversions for the UI, API, and preprocessor
 
 ## Unit Tests
 
@@ -75,6 +80,6 @@ them whole:
 
 ## Commits
 
-- Do not commit directly unless explicitly asked.
+- Commit only when I ask.
 - After changing project files, check the current Git status and suggest
   one atomic commit message that follows `docs/git_conventions.md`.
