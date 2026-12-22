@@ -67,7 +67,7 @@
 
 ## 🎯 Summary
 
-**Active Development:** Model training and evaluation are complete. The web app and API are next.
+**Active Development:** Model training and evaluation are complete. Currently building the web app and API.
 
 Machine learning project to help U.S. adults plan for annual out-of-pocket healthcare costs using accessible demographic and health information. Trained on MEPS 2023 survey data, **XGBoost quantile regression** was selected as the final MVP model. It provides a **plan-around estimate, typical range, and safety cushion** to help users budget for uncertain costs.
 
@@ -484,7 +484,7 @@ The appendix zooms in on [contributions by category](#shap-contributions-by-cate
 
 ## ⚙️ Getting Started
 
-Follow the instructions below to reproduce data preprocessing, model training, and evaluation on your machine. The web app is still planned.
+Follow the instructions below to reproduce data preprocessing, model training, and evaluation on your machine. The web app is still in development.
 
 ### Prerequisites and Clone
 
