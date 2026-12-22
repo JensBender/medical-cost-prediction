@@ -133,8 +133,7 @@ feature is included.
 
 **Multi-Selection Interactions** (2 UI interactions, 13 inputs)
 
-Users can skip either checklist. Whether to offer a **None of these** choice
-is still open.
+Users can skip either checklist. Each one ends with a **None of these** option.
 
 | ID | Input | UI Element | MEPS Variables |
 | :--- | :--- | :--- | :--- |

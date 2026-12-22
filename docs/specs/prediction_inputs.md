@@ -62,6 +62,26 @@ pipeline accepts either the string label or the numeric code.
 - **API:** Clients send JSON `true` and `false`.
 - **Prediction service:** Maps `True` to `1` and `False` to `0`.
 
+### Checklists
+
+A checklist asks about several yes/no fields in one question. Its last option
+is “None of these”, which tells a user with nothing to check apart from one
+who skipped the question.
+
+Each field gets its own value:
+
+| Web form answer | API value | Pipeline |
+| --- | --- | --- |
+| Option checked | `true` | `"Yes"` or `1` |
+| Option not checked, but another option or “None of these” is | `false` | `"No"` or `0` |
+| Nothing checked | `null` or omitted | `numpy.nan` |
+
+- **Web form:** Checking “None of these” clears the other options, and
+  checking another option clears “None of these”.
+- **API:** Clients send each field separately. There is no “None of these”
+  value, and an omitted field is a [missing answer](#missing-answers), not a
+  No.
+
 ### Missing answers
 
 - **Web form:** The UI handler supplies `None` for a blank answer.
@@ -254,17 +274,38 @@ web form does not ask about these cases.
 | Yes | `true` | `"Yes"` or `1` |
 | No | `false` | `"No"` or `0` |
 
+### Chronic conditions
+
+- **Status:** Optional
+- **Label:** “Have you ever been told by a doctor or other health professional
+  that you had:”
+- **Hint:** “Don't count conditions you only had during pregnancy.”
+- **Web form:** A [checklist](#checklists) with the options below, followed by
+  “None of these”.
+- **API fields and preprocessor columns:** One yes/no field and one column per
+  condition, with the values listed under [Checklists](#checklists).
+
+| Web form label | API field | Preprocessor column |
+| --- | --- | --- |
+| High blood pressure | `hypertension` | `HIBPDX` |
+| High cholesterol | `high_cholesterol` | `CHOLDX` |
+| Diabetes | `diabetes` | `DIABDX_M18` |
+| Coronary heart disease | `coronary_heart_disease` | `CHDDX` |
+| Stroke or ministroke | `stroke` | `STRKDX` |
+| Cancer of any kind | `cancer` | `CANCERDX` |
+| Arthritis | `arthritis` | `ARTHDX` |
+| Asthma | `asthma` | `ASTHDX` |
+
 ## Remaining inputs
 
 Each input below gets its own section under [Input mapping](#input-mapping)
-once it is decided and implemented. All of them are optional. The notes come
-from earlier planning.
+once it is decided. All of them are optional. The notes come from earlier
+planning.
 
 | Input | API field | Preprocessor column | Notes |
 | --- | --- | --- | --- |
 | Family income | `family_income` | `POVCAT23` | Draft question: “What is your family's total yearly income from all sources?” Dollar ranges by family size → share of the poverty line: under 100%, 100–125%, 125–200%, 200–400%, 400%+ → 1–5. The [draft ranges](technical_specifications.md#draft-family-income-ranges) have a gap ($18,100 / $18,200). Clear the selected range when family size changes. |
 | Recent life transition | `recent_life_transition` | `RECENT_LIFE_TRANSITION` | Marital or job change. Wording and look-back period open. |
-| Conditions checklist | `hypertension`, `high_cholesterol`, `diabetes`, `coronary_heart_disease`, `stroke`, `cancer`, `arthritis`, `asthma` | `HIBPDX`, `CHOLDX`, `DIABDX_M18`, `CHDDX`, `STRKDX`, `CANCERDX`, `ARTHDX`, `ASTHDX` | Draft question: “Have you ever been told by a doctor or other health professional that you:” (1) have hypertension, also called high blood pressure, (2) have high cholesterol, (3) have diabetes or sugar diabetes, (4) have coronary heart disease, (5) had a stroke, (6) had cancer or a malignancy of any kind, (7) have arthritis, (8) have asthma. Decide how an empty checklist is handled. |
 | Limitations and symptoms checklist | `receives_personal_care_help`, `receives_daily_tasks_help`, `walking_limitation`, `cognitive_limitation`, `joint_pain` | `ADLHLP31`, `IADLHP31`, `WLKLIM31`, `COGLIM31`, `JTPAIN31_M18` | Draft question: “Do any of the following apply to you?” (1) I receive help or supervision with personal care such as bathing, dressing, or getting around the house, (2) I receive help or supervision with using the telephone, paying bills, taking medications, preparing light meals, doing laundry, or going shopping, (3) I have serious difficulty walking or climbing stairs, (4) I have serious difficulty concentrating, remembering, or making decisions, (5) During the past 12 months, I had pain, aching, stiffness, or swelling in or around a joint. Align the walking and cognitive wording with the schema. |
 
 ## Direct Python inputs
