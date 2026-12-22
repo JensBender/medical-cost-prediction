@@ -91,38 +91,37 @@ class PredictionInput(BaseModel):
         description="Whether the person currently smokes.",
     )
 
-    # TODO: Decide whether omitted condition and limitation fields mean No or unanswered.
     hypertension: bool | None = Field(
         default=None,
-        description="Ever diagnosed with high blood pressure by a health professional.",
+        description="Ever diagnosed with high blood pressure by a doctor or other health professional, other than during pregnancy.",
     )
     high_cholesterol: bool | None = Field(
         default=None,
-        description="Ever diagnosed with high cholesterol by a health professional.",
+        description="Ever diagnosed with high cholesterol by a doctor or other health professional.",
     )
     diabetes: bool | None = Field(
         default=None,
-        description="Ever diagnosed with diabetes by a health professional.",
+        description="Ever diagnosed with diabetes by a doctor or other health professional, other than during pregnancy.",
     )
     coronary_heart_disease: bool | None = Field(
         default=None,
-        description="Ever diagnosed with coronary heart disease by a health professional.",
+        description="Ever diagnosed with coronary heart disease by a doctor or other health professional.",
     )
     stroke: bool | None = Field(
         default=None,
-        description="Ever diagnosed with a stroke by a health professional.",
+        description="Ever diagnosed with a stroke or ministroke by a doctor or other health professional.",
     )
     cancer: bool | None = Field(
         default=None,
-        description="Ever diagnosed with cancer by a health professional.",
+        description="Ever diagnosed with cancer of any kind by a doctor or other health professional.",
     )
     arthritis: bool | None = Field(
         default=None,
-        description="Ever diagnosed with arthritis by a health professional.",
+        description="Ever diagnosed with arthritis by a doctor or other health professional.",
     )
     asthma: bool | None = Field(
         default=None,
-        description="Ever diagnosed with asthma by a health professional.",
+        description="Ever diagnosed with asthma by a doctor or other health professional.",
     )
 
     receives_personal_care_help: bool | None = Field(

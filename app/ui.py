@@ -15,6 +15,14 @@ CSS = """
 """
 
 
+def keep_none_of_these_exclusive(selected: list[str]) -> list[str]:
+    """Prevent "None of these" from being checked together with other options."""
+    # Gradio lists checked options in click order, so the last one is the newest.
+    if selected and selected[-1] == "none_of_these":
+        return ["none_of_these"]
+    return [option for option in selected if option != "none_of_these"]
+
+
 # Opt out of sending Gradio usage telemetry.
 with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
     gr.Markdown("# Medical Cost Planner")
@@ -149,6 +157,33 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
             elem_classes="stacked-radio",
             interactive=True,
         )
+
+    chronic_conditions = gr.CheckboxGroup(
+        [
+            ("High blood pressure", "hypertension"),
+            ("High cholesterol", "high_cholesterol"),
+            ("Diabetes", "diabetes"),
+            ("Coronary heart disease", "coronary_heart_disease"),
+            ("Stroke or ministroke", "stroke"),
+            ("Cancer of any kind", "cancer"),
+            ("Arthritis", "arthritis"),
+            ("Asthma", "asthma"),
+            ("None of these", "none_of_these"),
+        ],
+        label=(
+            "Have you ever been told by a doctor or other health professional "
+            "that you had:"
+        ),
+        info="Don't count conditions you only had during pregnancy.",
+        interactive=True,
+    )
+    # Use input rather than select, which passes the selection from before the click.
+    chronic_conditions.input(
+        keep_none_of_these_exclusive,
+        inputs=chronic_conditions,
+        outputs=chronic_conditions,
+        show_progress="hidden",
+    )
 
 
 if __name__ == "__main__":

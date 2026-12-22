@@ -9,6 +9,16 @@ from app.states import STATE_NAMES
 
 pytestmark = pytest.mark.unit
 
+CHRONIC_CONDITION_FIELDS = [
+    "hypertension",
+    "high_cholesterol",
+    "diabetes",
+    "coronary_heart_disease",
+    "stroke",
+    "cancer",
+    "arthritis",
+    "asthma",
+]
 OPTIONAL_FIELDS = [
     "state",
     "physical_health",
@@ -17,8 +27,9 @@ OPTIONAL_FIELDS = [
     "employment_status",
     "usual_source_of_care",
     "smoker",
+    *CHRONIC_CONDITION_FIELDS,
 ]
-YES_NO_FIELDS = ["usual_source_of_care", "smoker"]
+YES_NO_FIELDS = ["usual_source_of_care", "smoker", *CHRONIC_CONDITION_FIELDS]
 
 
 @pytest.fixture
