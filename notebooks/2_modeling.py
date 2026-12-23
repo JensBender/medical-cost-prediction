@@ -24,7 +24,7 @@
 #     <div style="font-size:14px; font-weight:normal; color:#666; margin-top:16px;">
 #         Author: Jens Bender <br> 
 #         Created: March 2026<br>
-#         Last updated: October 2026
+#         Last updated: December 2026
 #     </div>
 # </div>
 
@@ -5979,4 +5979,99 @@ plt.show()
 #         <li>Chronic Conditions Count and Limitations Count have no SHAP feature importance score because they are derived during preprocessing. SHAP reflects these counts through their source inputs such as individual chronic conditions and limitations.</li>
 #         <li>Prioritize SHAP for product-facing interpretation: it measures test-set contributions to the plan-around estimate (q50) in 2023 dollars. Native gain remains a training diagnostic across all four quantiles, so ranks and percentages are not directly comparable.</li>
 #     </ul>
+# </div>
+
+# %% [markdown]
+# <div style="background-color:#4e8ac8; color:white; padding:10px; border-radius:6px;">
+#     <h3 style="margin:0px">Leaving Out Recent Life Transition</h3>
+# </div>
+#
+# <div style="background-color:#e8f4fd; padding:15px; border:3px solid #d0e7fa; border-radius:6px;">
+#     ℹ️ Recent Life Transition has the lowest SHAP feature importance of all 27 inputs. It would also be hard to ask about in the web form:
+#     <ul>
+#         <li><strong>Unclear question:</strong> The feature is Yes for people who recently married, separated, divorced, or were widowed, and for people who recently lost a job or are away from a job they can return to. Starting a new job does not count. A short question would not make this clear.</li>
+#         <li><strong>Completion time:</strong> The form should take less than 90 seconds, and explaining the question would add to that.</li>
+#     </ul>
+#     The model still expects a value for this input. This analysis checks how much predictions change if the web app does not ask about it and always uses No instead. It uses the validation set because the result informs a design decision.
+# </div>
+#
+# <div style="background-color:#fff6e4; padding:15px; border-width:3px; border-color:#f5ecda; border-style:solid; border-radius:6px">
+#     📌 Compare validation predictions based on the reported answers with predictions that use No for everyone.
+# </div>
+
+# %%
+# Predict with the reported answers and with No for everyone
+X_val_reported, y_val_reported, w_val_reported = load_preprocessor_input_split(
+    VAL_PREPROCESSOR_INPUT_DATA_PATH
+)
+X_val_always_no = X_val_reported.copy()
+X_val_always_no["RECENT_LIFE_TRANSITION"] = 0
+
+y_val_pred_reported = predictor.predict_quantiles(X_val_reported)
+y_val_pred_always_no = predictor.predict_quantiles(X_val_always_no)
+
+# Measure how much predictions change for people who reported a transition
+has_transition = X_val_reported["RECENT_LIFE_TRANSITION"] == 1
+population_share_with_transition = np.average(has_transition, weights=w_val_reported)
+prediction_change = (y_val_pred_always_no - y_val_pred_reported)[has_transition]
+
+transition_comparison = []
+for i, (quantile, estimate) in enumerate([
+    (0.25, "q25"),
+    (0.50, "Plan-around estimate (q50)"),
+    (0.75, "q75"),
+    (0.90, "Safety cushion (q90)"),
+]):
+    estimate_change = prediction_change[:, i]
+    transition_comparison.append({
+        "Estimate": estimate,
+        "Pinball Loss (Reported Answer)": mean_pinball_loss(
+            y_val_reported, y_val_pred_reported[:, i], alpha=quantile, sample_weight=w_val_reported
+        ),
+        "Pinball Loss (Always No)": mean_pinball_loss(
+            y_val_reported, y_val_pred_always_no[:, i], alpha=quantile, sample_weight=w_val_reported
+        ),
+        "Median Change": np.median(estimate_change),
+        "Largest Change": estimate_change[np.abs(estimate_change).argmax()],
+    })
+
+
+def format_dollar_change(change):
+    sign = "-" if round(change) < 0 else ""
+    return f"{sign}${abs(change):,.0f}"
+
+
+print(f"Reported a transition: {has_transition.sum()} of {len(has_transition):,} people ({population_share_with_transition:.1%} of the population, survey-weighted)")
+display(
+    pd.DataFrame(transition_comparison)
+    .style
+    .pipe(
+        add_table_caption,
+        "Recent Life Transition: Reported Answer vs. Always No (Validation Set)",
+    )
+    .format({
+        "Pinball Loss (Reported Answer)": "{:,.2f}",
+        "Pinball Loss (Always No)": "{:,.2f}",
+        "Median Change": format_dollar_change,
+        "Largest Change": format_dollar_change,
+    })
+    .hide()
+)
+
+# %% [markdown]
+# <em>Note: Pinball loss covers all people in the validation set and uses MEPS survey weights. The change columns cover only people who reported a transition and show how always using No changes their predictions in 2023 USD.</em>
+
+# %% [markdown]
+# <div style="background-color:#f7fff8; padding:15px; border:3px solid #e0f0e0; border-radius:6px;">
+#     💡 <strong>Insights:</strong>
+#     <ul>
+#         <li><strong>Overall prediction error stays almost the same:</strong> Pinball loss is nearly identical for all four estimates, partly because so few people are affected. Only 3% of the population reported a transition, and predictions for everyone else stay the same.</li>
+#         <li><strong>The effect on people who reported a transition is more meaningful:</strong>
+#             <ul>
+#                 <li><strong>The plan-around estimate barely changes:</strong> It typically stays the same, and the largest change is \$10.</li>
+#                 <li><strong>The safety cushion changes more:</strong> It is typically \$27 lower, and \$692 lower in the most extreme case. Leaving out the question can therefore understate the risk of high costs for a few people.</li>
+#             </ul>
+#         </li>
+#     </ul>
+#     <strong>Decision:</strong> Leave Recent Life Transition out of the web app and always use No. Overall pinball loss is almost unchanged, and even for people who reported a transition, predictions typically change little. Larger decreases mostly affect the safety cushion, and only for a few people. This small effect does not justify an unclear question and a longer form. Consider removing the feature from the model if it is retrained.
 # </div>
