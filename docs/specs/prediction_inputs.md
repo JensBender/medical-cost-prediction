@@ -296,6 +296,30 @@ web form does not ask about these cases.
 | Arthritis | `arthritis` | `ARTHDX` |
 | Asthma | `asthma` | `ASTHDX` |
 
+### Limitations and symptoms
+
+- **Status:** Optional
+- **Label:** “Do any of these apply to you?”
+- **Hint:** “Only count help or difficulties caused by an impairment or a
+  physical or mental health problem.”
+- **Web form:** A [checklist](#checklists) with the options below, followed by
+  “None of these”.
+- **API fields and preprocessor columns:** One yes/no field and one column per
+  option, with the values listed under [Checklists](#checklists).
+
+| Web form label | API field | Preprocessor column |
+| --- | --- | --- |
+| I receive help or supervision with personal care, such as bathing, dressing, or getting around the house | `receives_personal_care_help` | `ADLHLP31` |
+| I receive help or supervision using the telephone, paying bills, taking medications, preparing light meals, doing laundry, or going shopping | `receives_daily_tasks_help` | `IADLHP31` |
+| I have difficulty walking, climbing stairs, lifting, or bending | `walking_limitation` | `WLKLIM31` |
+| I have confusion, memory loss, or problems making decisions that interfere with daily activities | `cognitive_limitation` | `COGLIM31` |
+| I had pain, aching, stiffness, or swelling around a joint in the past 12 months | `joint_pain` | `JTPAIN31_M18` |
+
+If `arthritis` is `true`, the prediction service sets `JTPAIN31_M18` to `1`,
+whatever the `joint_pain` answer. This matches the training data: the survey
+skipped the joint pain question for 90% of people with arthritis, and data
+preparation set their answers to Yes.
+
 ## Remaining inputs
 
 Each input below gets its own section under [Input mapping](#input-mapping)
@@ -306,7 +330,6 @@ planning.
 | --- | --- | --- | --- |
 | Family income | `family_income` | `POVCAT23` | Draft question: “What is your family's total yearly income from all sources?” Dollar ranges by family size → share of the poverty line: under 100%, 100–125%, 125–200%, 200–400%, 400%+ → 1–5. The [draft ranges](technical_specifications.md#draft-family-income-ranges) have a gap ($18,100 / $18,200). Clear the selected range when family size changes. |
 | Recent life transition | `recent_life_transition` | `RECENT_LIFE_TRANSITION` | Marital or job change. Wording and look-back period open. |
-| Limitations and symptoms checklist | `receives_personal_care_help`, `receives_daily_tasks_help`, `walking_limitation`, `cognitive_limitation`, `joint_pain` | `ADLHLP31`, `IADLHP31`, `WLKLIM31`, `COGLIM31`, `JTPAIN31_M18` | Draft question: “Do any of the following apply to you?” (1) I receive help or supervision with personal care such as bathing, dressing, or getting around the house, (2) I receive help or supervision with using the telephone, paying bills, taking medications, preparing light meals, doing laundry, or going shopping, (3) I have serious difficulty walking or climbing stairs, (4) I have serious difficulty concentrating, remembering, or making decisions, (5) During the past 12 months, I had pain, aching, stiffness, or swelling in or around a joint. Align the walking and cognitive wording with the schema. |
 
 ## Direct Python inputs
 
@@ -317,7 +340,8 @@ Pass `CostPredictor` a DataFrame with all 27 preprocessor columns. Use
 `numpy.nan` for missing values. This path skips request validation and the
 prediction service mappings.
 
-Use `85` for `AGE23X` when the person is 85 or older.
+Use `85` for `AGE23X` when the person is 85 or older. Use `1` for
+`JTPAIN31_M18` when `ARTHDX` is `1`.
 
 For categorical columns (nominal and binary), the preprocessor accepts
 numerical labels and case-insensitive string labels. For example, `REGION23`
