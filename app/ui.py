@@ -177,13 +177,51 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
         info="Don't count conditions you only had during pregnancy.",
         interactive=True,
     )
-    # Use input rather than select, which passes the selection from before the click.
-    chronic_conditions.input(
-        keep_none_of_these_exclusive,
-        inputs=chronic_conditions,
-        outputs=chronic_conditions,
-        show_progress="hidden",
+
+    limitations = gr.CheckboxGroup(
+        [
+            (
+                "I receive help or supervision with personal care, such as bathing, "
+                "dressing, or getting around the house",
+                "receives_personal_care_help",
+            ),
+            (
+                "I receive help or supervision using the telephone, paying bills, "
+                "taking medications, preparing light meals, doing laundry, or going shopping",
+                "receives_daily_tasks_help",
+            ),
+            (
+                "I have difficulty walking, climbing stairs, lifting, or bending",
+                "walking_limitation",
+            ),
+            (
+                "I have confusion, memory loss, or problems making decisions that "
+                "interfere with daily activities",
+                "cognitive_limitation",
+            ),
+            (
+                "I had pain, aching, stiffness, or swelling around a joint "
+                "in the past 12 months",
+                "joint_pain",
+            ),
+            ("None of these", "none_of_these"),
+        ],
+        label="Do any of these apply to you?",
+        info=(
+            "Only count help or difficulties caused by an impairment or a physical "
+            "or mental health problem."
+        ),
+        interactive=True,
     )
+
+    for checklist in (chronic_conditions, limitations):
+        # Use input rather than select, which passes the selection from before the click.
+        checklist.input(
+            keep_none_of_these_exclusive,
+            inputs=checklist,
+            outputs=checklist,
+            show_progress="hidden",
+        )
 
 
 if __name__ == "__main__":

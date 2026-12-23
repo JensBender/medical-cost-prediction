@@ -126,23 +126,36 @@ class PredictionInput(BaseModel):
 
     receives_personal_care_help: bool | None = Field(
         default=None,
-        description="Receives help or supervision with personal care, such as bathing or dressing.",
+        description=(
+            "Receives help or supervision with personal care, such as bathing, dressing, or getting "
+            "around the house (because of an impairment or a physical or mental health problem)."
+        ),
     )
     receives_daily_tasks_help: bool | None = Field(
         default=None,
-        description="Receives help or supervision with daily tasks, such as managing medication, bills, or meals.",
+        description=(
+            "Receives help or supervision using the telephone, paying bills, taking medications, "
+            "preparing light meals, doing laundry, or going shopping (because of an impairment or a "
+            "physical or mental health problem)."
+        ),
     )
     walking_limitation: bool | None = Field(
         default=None,
-        description="Difficulty with physical activities such as walking, climbing stairs, lifting, or bending.",
+        description=(
+            "Has difficulty walking, climbing stairs, lifting, or bending (because of an impairment "
+            "or a physical or mental health problem)."
+        ),
     )
     cognitive_limitation: bool | None = Field(
         default=None,
-        description="Confusion, memory loss, problems making decisions, or a need for supervision for safety.",
+        description=(
+            "Has confusion, memory loss, or problems making decisions that interfere with daily "
+            "activities."
+        ),
     )
     joint_pain: bool | None = Field(
         default=None,
-        description="Pain, aching, stiffness, or swelling in or around a joint during the past 12 months.",
+        description="Had pain, aching, stiffness, or swelling around a joint in the past 12 months.",
     )
 
     @field_validator("birth_year")

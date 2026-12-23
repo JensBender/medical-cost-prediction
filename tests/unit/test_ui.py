@@ -1,6 +1,7 @@
 import pytest
 
-from app.ui import keep_none_of_these_exclusive
+from app.schemas import PredictionInput
+from app.ui import chronic_conditions, keep_none_of_these_exclusive, limitations
 
 pytestmark = pytest.mark.unit
 
@@ -28,3 +29,20 @@ def test_none_of_these_cannot_be_combined_with_other_options(
     selected, expected_selection,
 ):
     assert keep_none_of_these_exclusive(selected) == expected_selection
+
+
+# Checklist option values in app/ui.py must match field names in app/schemas.py.
+@pytest.mark.parametrize(
+    "checklist",
+    [
+        pytest.param(chronic_conditions, id="chronic_conditions"),
+        pytest.param(limitations, id="limitations"),
+    ],
+)
+def test_checklist_options_are_prediction_input_fields(checklist):
+    option_values = [value for _, value in checklist.choices]
+
+    assert option_values[-1] == "none_of_these"
+    # For sets, <= checks that every item on the left is also on the right
+    # (the right can include more).
+    assert set(option_values[:-1]) <= set(PredictionInput.model_fields)

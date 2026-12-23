@@ -19,6 +19,13 @@ CHRONIC_CONDITION_FIELDS = [
     "arthritis",
     "asthma",
 ]
+LIMITATION_FIELDS = [
+    "receives_personal_care_help",
+    "receives_daily_tasks_help",
+    "walking_limitation",
+    "cognitive_limitation",
+    "joint_pain",
+]
 OPTIONAL_FIELDS = [
     "state",
     "physical_health",
@@ -28,8 +35,14 @@ OPTIONAL_FIELDS = [
     "usual_source_of_care",
     "smoker",
     *CHRONIC_CONDITION_FIELDS,
+    *LIMITATION_FIELDS,
 ]
-YES_NO_FIELDS = ["usual_source_of_care", "smoker", *CHRONIC_CONDITION_FIELDS]
+YES_NO_FIELDS = [
+    "usual_source_of_care",
+    "smoker",
+    *CHRONIC_CONDITION_FIELDS,
+    *LIMITATION_FIELDS,
+]
 
 
 @pytest.fixture
