@@ -960,8 +960,9 @@ Recent life transition: In the MEPS training data, I derive this flag from
 marital and employment status. For example, “divorced” and “divorced during
 the survey round” are both grouped as “divorced” in the marital status feature.
 The latter also sets the recent life transition flag to yes.
-In the planned app, users would answer a separate question about recent changes
-so the marital and employment categories can stay simple.
+The planned app will not ask about it and will always use “no”. It has the
+lowest SHAP feature importance of all 27 inputs, and even for people with a
+recent transition, predictions typically change little.
 
 **Transition:** Return to the MEPS data slide.
 
