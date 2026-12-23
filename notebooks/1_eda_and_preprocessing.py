@@ -24,7 +24,7 @@
 #     <div style="font-size:14px; font-weight:normal; color:#666; margin-top:16px;">
 #         Author: Jens Bender <br> 
 #         Created: December 2025<br>
-#         Last updated: June 2026
+#         Last updated: December 2026
 #     </div>
 # </div>
 
