@@ -15,12 +15,23 @@ CSS = """
 """
 
 
-def keep_none_of_these_exclusive(selected: list[str]) -> list[str]:
-    """Prevent "None of these" from being checked together with other options."""
-    # Gradio lists checked options in click order, so the last one is the newest.
-    if selected and selected[-1] == "none_of_these":
-        return ["none_of_these"]
-    return [option for option in selected if option != "none_of_these"]
+# Prevent "None of these" from being checked together with other options.
+#
+# This is JavaScript, which runs in the browser, because a Python function would run
+# on the server and take longer. If a user checked Diabetes and then Asthma before
+# the server replied, the reply to the first click would replace the whole selection
+# and uncheck Asthma, possibly unnoticed.
+#
+# Gradio lists checked options in click order, so the last one is the newest.
+# It expects a list of outputs, so the selection is wrapped in another list.
+KEEP_NONE_OF_THESE_EXCLUSIVE_JS = """
+(selected) => {
+    if (selected.at(-1) === "none_of_these") {
+        return [["none_of_these"]];
+    }
+    return [selected.filter((option) => option !== "none_of_these")];
+}
+"""
 
 
 # Opt out of sending Gradio usage telemetry.
@@ -217,10 +228,10 @@ with gr.Blocks(title="Medical Cost Planner", analytics_enabled=False) as app:
     for checklist in (chronic_conditions, limitations):
         # Use input rather than select, which passes the selection from before the click.
         checklist.input(
-            keep_none_of_these_exclusive,
+            fn=None,
+            js=KEEP_NONE_OF_THESE_EXCLUSIVE_JS,
             inputs=checklist,
             outputs=checklist,
-            show_progress="hidden",
         )
 
 
