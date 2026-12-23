@@ -320,16 +320,33 @@ whatever the `joint_pain` answer. This matches the training data: the survey
 skipped the joint pain question for 90% of people with arthritis, and data
 preparation set their answers to Yes.
 
+### Recent life transition
+
+- **Status:** Not collected. The web form does not ask about it, and there is no
+  API field.
+- **Preprocessor column:** `RECENT_LIFE_TRANSITION`. The prediction service
+  always sets it to `0` (No).
+
+The model expects this column, but the form leaves it out for three reasons:
+
+- **Little effect:** It has the lowest feature importance of all 27 inputs.
+  Always using No only affects the 3% of adults with a recent transition. For
+  them, the plan-around estimate changes by at most $10, and the safety cushion
+  is typically $27 lower (validation set). See “Leaving Out Recent Life
+  Transition” in the [modeling notebook](../../notebooks/2_modeling.ipynb).
+- **Unclear question:** Recent marital changes and job loss count as Yes, but
+  starting a new job does not. A short question would not make this clear.
+- **Completion time:** Leaving it out helps keep the form close to its
+  90-second goal.
+
 ## Remaining inputs
 
-Each input below gets its own section under [Input mapping](#input-mapping)
-once it is decided. All of them are optional. The notes come from earlier
-planning.
+Family income still needs its own section under [Input mapping](#input-mapping).
+It is optional. The notes come from earlier planning.
 
 | Input | API field | Preprocessor column | Notes |
 | --- | --- | --- | --- |
 | Family income | `family_income` | `POVCAT23` | Draft question: “What is your family's total yearly income from all sources?” Dollar ranges by family size → share of the poverty line: under 100%, 100–125%, 125–200%, 200–400%, 400%+ → 1–5. The [draft ranges](technical_specifications.md#draft-family-income-ranges) have a gap ($18,100 / $18,200). Clear the selected range when family size changes. |
-| Recent life transition | `recent_life_transition` | `RECENT_LIFE_TRANSITION` | Marital or job change. Wording and look-back period open. |
 
 ## Direct Python inputs
 

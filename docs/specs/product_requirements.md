@@ -100,11 +100,9 @@ The following are explicitly **not** part of this project:
 
 **UX Budget:**
 * Completion Time Goal: < 90 seconds (soft goal)
-* Planned UI interactions: 16
+* Planned UI interactions: 15
 
 The UI must be a simple form on a single page. A multi-select checklist (e.g., chronic conditions) counts as one UI interaction. User inputs are mapped to MEPS variables with correct temporal alignment (beginning-of-year status for prospective prediction).
-
-Plan one optional question that covers both marital and employment changes.
 
 See the [prediction inputs specification](prediction_inputs.md) for the exact
 web form wording, supported values, and conversions across the web UI, API,
@@ -113,14 +111,13 @@ and preprocessor. The
 and [feature research](../research/candidate_features.md) explain why each
 feature is included.
 
-**Single-Selection Interactions** (14 UI interactions)
+**Single-Selection Interactions** (13 UI interactions)
 | ID | Input | UI Element | MEPS Variable |
 | :--- | :--- | :--- | :--- |
 | **IN-01** | Birth year | `gr.Number` | `AGE23X` |
 | **IN-02** | Sex | `gr.Radio` | `SEX` |
 | **IN-03** | State | `gr.Dropdown` | `REGION23` (Mapped from State) |
 | **IN-04** | Marital status | `gr.Dropdown` | `MARRY31X_GRP` |
-| **IN-04b** | Recent life transition | To decide | `RECENT_LIFE_TRANSITION` |
 | **IN-05a** | Family size | `gr.Dropdown` | `FAMSZE23` |
 | **IN-05b** | Family income | `gr.Dropdown` | `POVCAT23` |
 | **IN-06** | Education | `gr.Dropdown` | `HIDEG` |

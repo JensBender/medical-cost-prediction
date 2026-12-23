@@ -78,7 +78,6 @@ class PredictionInput(BaseModel):
         default=None,
         description="Current employment status. Employed includes self-employed and part-time work.",
     )
-    recent_life_transition: bool | None = None
     usual_source_of_care: bool | None = Field(
         default=None,
         description=(

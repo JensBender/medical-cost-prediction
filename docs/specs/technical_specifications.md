@@ -646,7 +646,7 @@ Interpretation constraints belong in UI copy and tests: SHAP values explain the 
 
 ### Prediction Requests
 1.  **API request validation:** Validate API inputs against the public request schema and enforce batch limits. The in-process Gradio handler uses the same schema.
-2.  **Prediction service input mapping:** Convert the validated human-readable inputs (e.g., condition lists) into the 27 preprocessor input features, including binary indicators and collapsed categories such as `RECENT_LIFE_TRANSITION` and `MARRY31X_GRP`.
+2.  **Prediction service input mapping:** Convert the validated human-readable inputs (e.g., condition lists) into the 27 preprocessor input features, including binary indicators and collapsed categories such as `EMPST31_GRP` and `MARRY31X_GRP`.
 3.  **Preprocessing:** Use the fitted preprocessing pipeline to impute missing values, derive medical features such as `CHRONIC_COUNT` and `LIMITATION_COUNT`, and apply scaling and one-hot encoding.
 4.  **Prediction and postprocessing:** Run the fitted transformed-target quantile model, which predicts q25/q50/q75/q90 and converts them back to 2023 dollars. Then call `postprocess_quantile_predictions` to clip negative values and enforce monotonic quantiles (`q25 <= q50 <= q75 <= q90`).
 5.  **Prediction result enrichment:** Create warning flags from the pre-inflation predictions, add national and age-group benchmarks, and optionally calculate permutation SHAP for the postprocessed q50 plan-around estimate.
