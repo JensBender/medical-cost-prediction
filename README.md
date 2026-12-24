@@ -67,13 +67,13 @@
 
 ## 🎯 Summary
 
-**Active Development:** Model training and evaluation are complete. Currently building the web app and API.
+Machine learning project to help U.S. adults plan for their yearly out-of-pocket healthcare costs, using questions they can answer from memory without looking up medical records. Cost predictions are uncertain, especially when predicted costs are high, and a single estimate cannot show that. An **XGBoost quantile regression** model therefore provides a **plan-around estimate, typical range, and safety cushion** to help users budget for this uncertainty. The project uses 2023 data on 14,768 adults from the **Medical Expenditure Panel Survey (MEPS)**, a nationally representative U.S. survey.
 
-Machine learning project to help U.S. adults plan for annual out-of-pocket healthcare costs using accessible demographic and health information. Trained on MEPS 2023 survey data, **XGBoost quantile regression** was selected as the final MVP model. It provides a **plan-around estimate, typical range, and safety cushion** to help users budget for uncertain costs.
+On the held-out test set, the plan-around estimate was **within $240 of actual costs for about half of people** (survey-weighted median absolute error). The safety cushion is designed to be high enough for 90% of people, and it was for **91%**. Compared with population-wide or age-group estimates, the model improves most on the safety cushion (about 15% lower quantile loss) and typical range (about 10% lower interval loss). Its main limitation is that it tends to underestimate very high costs.
 
-On the held-out test set, the model passes all predefined performance thresholds for launch, with a survey-weighted **median absolute error (MdAE) of $240** for the plan-around estimate. Compared with population-wide or age-group estimates, it provides better predictions, especially for typical ranges and safety cushions.
+In the planned app, **SHAP explanations** will show users which of their answers contribute most to their plan-around estimate. Users will also see how their estimate compares with typical spending for U.S. adults and their age group. Because the model is trained on 2023 costs, the app will adjust all dollar amounts for medical inflation.
 
-**SHAP explanations** show which answers contribute most to the plan-around estimate. Cost comparison benchmarks help users compare their estimate with typical spending for U.S. adults and their age group, while medical inflation adjustment expresses amounts in current dollars.
+**Status:** Model training and evaluation are complete. The web app and API are in development.
 
 This README highlights the main findings. For details, see the [EDA/preprocessing](notebooks/1_eda_and_preprocessing.ipynb) and [modeling](notebooks/2_modeling.ipynb) notebooks.
 
